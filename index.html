@@ -1,0 +1,2231 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Spin Coupling Studio</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: an instrument shell. A control rail on the left; two white "screens" (input -> output) that
+   export exactly as they look on screen. Below ~1100px the shell becomes a scrolling document.
+   Color: ink-blue neutrals; density ramp pale -> navy on white; orange v, ochre w, magenta v+w, violet construction.
+   Type: IBM Plex Serif (display, echoes the LaTeX notes) / Plex Sans (UI) / Plex Mono (numbers). */
+:root{
+  --bg:#edf0f4; --surface:#ffffff; --surface-2:#f5f7fa; --sunk:#e6eaf0;
+  --ink:#141a25; --ink-2:#4b5568; --ink-3:#7f889b;
+  --line:#dde2ea; --line-2:#c7cfdb;
+  --accent:#1c5fa3; --accent-ink:#ffffff; --accent-soft:#dae7f4;
+  --v:#e2600c; --w:#a87600; --w-ink:#8a6100; --sum:#d6336c; --con:#6741d9; --warn:#9c6200; --ok:#2b8a3e;
+  --screen:#ffffff; --scr-ink:#1a1f2b; --scr-ink-2:#5b6478; --scr-halo:#ffffff;
+  --r:10px; --r-s:7px;
+  --serif:"IBM Plex Serif",Georgia,"Times New Roman",serif;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(20,26,37,.06),0 4px 14px rgba(20,26,37,.05);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1118; --surface:#151a23; --surface-2:#1b212c; --sunk:#10141b;
+  --ink:#e6ebf3; --ink-2:#a3adc0; --ink-3:#6f7a8e;
+  --line:#252c39; --line-2:#343d4f;
+  --accent:#62a8e8; --accent-ink:#06121f; --accent-soft:#1b3350;
+  --v:#ff8a3d; --w:#e0b23a; --w-ink:#e0b23a; --sum:#f06595; --con:#9775fa; --warn:#e8a93a; --ok:#69db7c;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0d1118; --surface:#151a23; --surface-2:#1b212c; --sunk:#10141b;
+  --ink:#e6ebf3; --ink-2:#a3adc0; --ink-3:#6f7a8e;
+  --line:#252c39; --line-2:#343d4f;
+  --accent:#62a8e8; --accent-ink:#06121f; --accent-soft:#1b3350;
+  --v:#ff8a3d; --w:#e0b23a; --w-ink:#e0b23a; --sum:#f06595; --con:#9775fa; --warn:#e8a93a; --ok:#69db7c;
+  --shadow:0 1px 2px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+sub,sup{line-height:0}
+
+.app{height:100%;display:flex;flex-direction:column;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:12px 16px;gap:12px}
+
+/* header */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.brand h1{margin:0;font-family:var(--serif);font-weight:600;font-size:21px;letter-spacing:.1px;text-wrap:balance}
+.brand .eq{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+.top .acts{margin-left:auto;display:flex;gap:8px;align-items:center;position:relative}
+
+.btn{appearance:none;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:13px;padding:6px 12px;border-radius:var(--r-s);cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;line-height:1.25}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:500}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{font-size:12px;padding:4px 9px}
+.icon{width:34px;height:32px;padding:0;justify-content:center;font-size:15px}
+
+/* main shell */
+.shell{flex:1;min-height:0;display:grid;grid-template-columns:304px minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px}
+.rail{position:relative;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-right:2px}
+.stage{min-height:0;min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);grid-template-rows:minmax(0,1fr)}
+.stage[data-layout="stacked"]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,.4fr) minmax(0,.6fr)}
+
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 14px;display:flex;flex-direction:column;gap:10px}
+.sec-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sec-h h2{margin:0;font-size:11px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2)}
+.note{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+
+/* spins */
+.spin{display:grid;grid-template-columns:auto auto 1fr auto;align-items:center;gap:10px}
+.swatch{width:10px;height:10px;border-radius:50%}
+.sym{font-family:var(--serif);font-weight:600;font-size:16px;width:12px}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:var(--r-s);overflow:hidden;background:var(--surface-2);justify-self:start}
+.stepper button{appearance:none;border:0;background:transparent;width:30px;height:28px;cursor:pointer;font-family:var(--mono);font-size:15px}
+.stepper button:hover{background:var(--accent-soft)}
+.stepper output{font-family:var(--mono);min-width:26px;text-align:center;font-variant-numeric:tabular-nums}
+.jv{font-family:var(--mono);font-size:12px;color:var(--ink-2);white-space:nowrap}
+
+/* sliders */
+input[type=range]{-webkit-appearance:none;appearance:none;height:22px;background:transparent;cursor:pointer;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:var(--line-2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:3px;background:var(--line-2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--thumb,var(--accent));border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line-2);margin-top:-6px}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--thumb,var(--accent));border:2px solid var(--surface)}
+.gam{display:flex;flex-direction:column;gap:2px}
+.gam .row{display:flex;justify-content:space-between;align-items:baseline}
+.gam label{font-size:13px;color:var(--ink)}
+.gam output{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums}
+.coords{display:grid;grid-template-columns:auto auto minmax(0,1fr) 62px;gap:3px 8px;align-items:center}
+.coords .sym{font-size:14px}
+.coords span.k{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.05em}
+.coords output{font-family:var(--mono);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.coords .sp{grid-column:1}
+.numin{width:100%;font-family:var(--mono);font-size:11.5px;text-align:right;color:var(--ink);background:var(--surface-2);border:1px solid var(--line-2);border-radius:5px;padding:2px 4px;font-variant-numeric:tabular-nums;-moz-appearance:textfield;appearance:textfield}
+.numin::-webkit-inner-spin-button,.numin::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.numin:focus{border-color:var(--accent);outline:none}
+.cart{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);line-height:1.6;margin-top:1px}
+.cart b{font-weight:600}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+
+/* segmented + switches */
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:var(--r-s);overflow:hidden;background:var(--surface-2)}
+.seg button{appearance:none;border:0;background:transparent;color:var(--ink-2);font-size:12px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:500}
+.seg button:not([aria-pressed="true"]):hover{color:var(--ink)}
+.sw{position:relative;display:inline-flex;align-items:center;gap:7px;cursor:pointer;user-select:none;font-size:12.5px;white-space:nowrap}
+.sw input{position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;margin:0}
+.sw .tr{width:30px;height:17px;border-radius:9px;background:var(--line-2);position:relative;flex:none;transition:background .15s}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .15s}
+.sw input:checked + .tr{background:var(--accent)}
+.sw input:checked + .tr::after{transform:translateX(13px)}
+.sw input:focus-visible + .tr{outline:2px solid var(--accent);outline-offset:2px}
+.sw .key{width:8px;height:8px;border-radius:2px;flex:none}
+.toggles{display:flex;flex-direction:column;gap:9px}
+
+/* channels */
+.chans{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.chan{appearance:none;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--r-s);padding:7px 10px 8px;cursor:pointer;display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;align-items:baseline}
+.chan:hover{border-color:var(--line-2)}
+.chan[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--surface)}
+.chan .cj{font-family:var(--serif);font-weight:600;font-size:14px;white-space:nowrap}
+.chan .clam{font-family:var(--mono);font-size:12px;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;grid-column:2/4;overflow-wrap:anywhere}
+.chan .cbar{grid-column:1/3;height:5px;border-radius:3px;background:var(--sunk);overflow:hidden;align-self:center}
+.chan .cbar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.chan .cp{font-family:var(--mono);font-size:11px;color:var(--ink-3);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum{font-family:var(--mono);font-size:11.5px;color:var(--ink-3);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.sum .okay{color:var(--ok)} .sum .bad{color:var(--warn)}
+
+/* spin-squeezing readout */
+.sqz{display:flex;flex-direction:column;gap:7px}
+.srow{display:grid;grid-template-columns:auto auto 1fr;gap:3px 10px;align-items:baseline}
+.srow .sk{font-family:var(--mono);font-size:13px;color:var(--ink)}
+.srow .sv{font-family:var(--mono);font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);text-align:right;min-width:52px}
+.srow .sd{font-size:10.5px;color:var(--ink-3);text-align:right}
+.srow.hl{padding:5px 0;margin:1px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.srow.hl .sk,.srow.hl .sv{font-size:14px;font-weight:600}
+.chip{display:inline-block;font-size:10px;font-weight:600;padding:1px 6px;border-radius:999px;vertical-align:middle}
+.chip.ok{background:var(--accent-soft);color:var(--accent)}
+.chip.no{background:var(--sunk);color:var(--warn)}
+.snote{font-size:11.5px;color:var(--ink-3);line-height:1.5}
+
+/* panels */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;box-shadow:var(--shadow)}
+.ph{display:flex;align-items:center;gap:10px 14px;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;min-height:46px}
+.ph h2{margin:0;font-family:var(--serif);font-size:15.5px;font-weight:600}
+.ph .tag{font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.legend{display:flex;gap:12px;margin-left:auto;font-family:var(--mono);font-size:11.5px;color:var(--ink-2);flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.solo{margin-left:auto;width:30px;height:28px;padding:0;justify-content:center;color:var(--ink-2)}
+.legend + .solo{margin-left:0}
+.solo[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.stage[data-solo]{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}
+.stage[data-solo="in"] .panel.out,.stage[data-solo="out"] .panel.in{display:none}
+
+.tabs{display:flex;gap:2px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-s);padding:2px;flex-wrap:wrap}
+.tabs [role=tab]{appearance:none;border:0;background:transparent;padding:5px 12px;border-radius:5px;cursor:pointer;font-size:13px;color:var(--ink-2);white-space:nowrap}
+.tabs [role=tab][aria-selected="true"]{background:var(--surface);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.tabs [role=tab] kbd{font-family:var(--mono);font-size:10px;color:var(--ink-3);margin-left:5px}
+.opts{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:7px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);min-height:42px}
+.opts .grp{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.opts .grp.face{margin-left:auto}
+.opts .lab{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3)}
+.picker{display:inline-flex;gap:3px;flex-wrap:wrap}
+.picker button{appearance:none;border:1px solid var(--line-2);background:var(--surface);border-radius:5px;padding:2px 8px;cursor:pointer;font-family:var(--mono);font-size:12px;color:var(--ink-2)}
+.picker button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-ink)}
+
+.screen{position:relative;flex:1;min-height:0;background:var(--screen)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;outline:none}
+.screen canvas.drag{cursor:grabbing}
+.screen canvas.handle{cursor:move}
+.screen canvas.pick{cursor:pointer}
+.screen canvas:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.ov{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:var(--mono);color:var(--scr-ink)}
+.lbl{position:absolute;left:0;top:0;text-align:center;white-space:nowrap;font-size:11px;
+  text-shadow:0 0 3px var(--scr-halo),0 0 3px var(--scr-halo),0 0 2px var(--scr-halo);will-change:transform}
+.lbl.below{padding-top:6px}
+.lbl .lp{font-size:14px;font-weight:600;color:#15426e}
+.lbl .ls{font-size:10.5px;color:var(--scr-ink-2)}
+.lbl.sel .lp{color:#0b2f57;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.lbl .vv{color:#c4560a;font-weight:600} .lbl .ww{color:#8a6100;font-weight:600} .lbl .ss{color:#c2255c;font-weight:600}
+.lbl .cc{color:#1a1f2b} .lbl .mm{color:#11161f;font-weight:600} .lbl .gg{color:#8a93a3} .lbl .mj{color:#227a3c;font-weight:600}
+.cap{position:absolute;top:9px;left:11px;font-size:11px;line-height:1.55;color:#3d4556;
+  text-shadow:0 0 3px var(--scr-halo),0 0 3px var(--scr-halo)}
+.cap b{font-weight:600;color:var(--scr-ink)}
+.ramp{position:absolute;right:11px;bottom:10px;display:flex;align-items:center;gap:6px;font-size:10px;color:var(--scr-ink-2)}
+.ramp i{width:70px;height:7px;border-radius:4px;background:linear-gradient(90deg,#e7ebf1,#a8cce8,#599ed9,#2166b3,#083070);box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.hint{position:absolute;left:11px;bottom:9px;font-size:10.5px;color:#7a8294;font-family:var(--sans)}
+/* weight-function inset (boost view, output enlarged) */
+.wgraph{position:absolute;right:11px;top:11px;width:184px;height:118px;background:rgba(255,255,255,.92);border:1px solid #c7cfdb;border-radius:8px;box-shadow:0 2px 10px rgba(20,26,37,.12);z-index:5}
+.wgraph .wax{stroke:#c7cfdb;stroke-width:1}
+.wgraph .wfill{fill:rgba(12,133,153,.14)}
+.wgraph .wln{fill:none;stroke:#0c8599;stroke-width:1.6}
+.wgraph .wmk{stroke:#d6336c;stroke-width:1.4}
+.wgraph .wdot{fill:#d6336c}
+.wgraph text{font-family:var(--mono);font-size:8.5px;fill:#5b6478}
+.wgraph .wttl{font-size:9px;fill:#3d4556;font-weight:600}
+
+.coach{position:absolute;right:10px;top:10px;pointer-events:auto;max-width:min(300px,calc(100% - 20px));
+  background:rgba(255,255,255,.96);color:#1a1f2b;border:1px solid #d2d8e2;border-radius:var(--r);padding:12px 14px;box-shadow:0 6px 24px rgba(20,26,37,.16);font-family:var(--sans);font-size:12.5px}
+.coach p{margin:0 0 6px}
+.coach ul{margin:0 0 10px;padding-left:18px}
+.coach li{margin:2px 0}
+.coach .btn{background:#1c5fa3;border-color:#1c5fa3;color:#fff}
+
+.explain{margin:0;padding:8px 12px 10px;font-size:12.5px;color:var(--ink-2);border-top:1px solid var(--line);max-width:none}
+.explain b{color:var(--ink);font-weight:600}
+
+/* boost transport */
+.transport{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px;align-items:center;padding:9px 12px;border-top:1px solid var(--line);background:var(--surface-2)}
+.play{width:38px;height:38px;border-radius:50%;padding:0;justify-content:center;font-size:14px}
+.scrub{display:flex;flex-direction:column;gap:0;min-width:0}
+.spark{width:100%;height:40px;display:block}
+.spark .ln{fill:none;stroke:var(--accent);stroke-width:1.6}
+.spark .ar{fill:var(--accent-soft)}
+.spark .ax{stroke:var(--line-2);stroke-width:1}
+.spark .mk{stroke:var(--sum);stroke-width:1.5}
+.spark .md{fill:var(--sum)}
+.spark text{font-family:var(--mono);font-size:9.5px;fill:var(--ink-3)}
+.ends{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.readout{display:flex;flex-direction:column;gap:4px;align-items:flex-start;min-width:150px}
+.readout .nm{font-family:var(--mono);font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.readout .tv{font-family:var(--mono);font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.transport .warnmsg{grid-column:1/-1;font-size:12px;color:var(--warn)}
+.transport .anim{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+
+/* export menu */
+.menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;width:280px;background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);box-shadow:0 10px 30px rgba(0,0,0,.18);padding:10px;display:flex;flex-direction:column;gap:8px}
+.menu h3{margin:2px 2px 0;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.menu .row{display:flex;gap:6px;flex-wrap:wrap}
+.menu .row .btn{flex:1;justify-content:center}
+.menu .mnote{font-size:11.5px;color:var(--ink-3);margin:0 2px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:2px 0}
+
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:8px 14px;border-radius:999px;font-size:13px;z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100% - 32px)}
+
+dialog.guide{border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);color:var(--ink);padding:0;width:min(640px,calc(100% - 32px));max-height:min(86vh,760px)}
+dialog.guide::backdrop{background:rgba(10,14,20,.45)}
+.guide .gh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface)}
+.guide .gh h2{margin:0;font-family:var(--serif);font-size:18px}
+.guide .gb{padding:6px 18px 18px;overflow:auto;font-size:13.5px}
+.guide h3{font-family:var(--serif);font-size:15px;margin:16px 0 4px}
+.guide p{margin:6px 0;max-width:66ch}
+.guide dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0}
+.guide dt{font-weight:600} .guide dd{margin:0;color:var(--ink-2)}
+.guide kbd{font-family:var(--mono);font-size:11.5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface-2)}
+.fx{font-family:var(--mono);font-size:12.5px;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-s);padding:8px 10px;overflow-x:auto;white-space:nowrap;margin:6px 0}
+
+.err{padding:24px;font-family:var(--mono);color:var(--warn)}
+
+/* medium: shell becomes a document; screens get an aspect ratio */
+@media (max-width:1099px){
+  .lay-row{display:none!important}
+  html,body{height:auto}
+  .app{height:auto;min-height:100%}
+  .shell{display:flex;flex-direction:column}
+  .rail{order:2;overflow:visible;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));align-items:start;padding:0}
+  .stage,.stage[data-layout]{order:1;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto;align-items:start}
+  .screen{flex:none;aspect-ratio:1/0.9;max-width:100%}
+  .panel.in .screen{aspect-ratio:1/0.9}
+  .stage[data-solo] .screen{aspect-ratio:auto;height:min(78vh,100vw)}
+}
+@media (max-width:759px){
+  .stage,.stage[data-layout]{grid-template-columns:minmax(0,1fr)}
+  .panel.out{order:1} .panel.in{order:2}
+  .panel.out .screen{aspect-ratio:1/0.95}
+  .panel.in .screen{aspect-ratio:1.7/1}
+  .cap .ll{display:none}
+  .brand .eq{display:none}
+  .transport{grid-template-columns:auto minmax(0,1fr)}
+  .readout{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;gap:4px 14px;align-items:center}
+  .hint{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap">
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="brand">
+      <h1>Spin Coupling Studio</h1>
+      <span class="eq">V<sub>a</sub> ⊗ V<sub>b</sub> ≅ ⊕<sub>c</sub> V<sub>c</sub></span>
+    </div>
+    <div class="acts">
+      <button class="btn" id="guide-btn" aria-haspopup="dialog" title="How to read this (?)">Guide</button>
+      <button class="btn icon" id="theme-btn" aria-label="Switch light or dark theme" title="Light / dark">◐</button>
+      <button class="btn primary" id="export-btn" aria-haspopup="true" aria-expanded="false" aria-controls="export-menu">Export</button>
+      <div class="menu" id="export-menu" hidden>
+        <h3>Still image</h3>
+        <div class="row" style="justify-content:space-between;align-items:center"><div class="seg" id="fmt-seg" role="group" aria-label="Image format"><button data-fmt="png" aria-pressed="true">PNG</button><button data-fmt="pdf" aria-pressed="false">PDF</button></div>
+          <label class="sw"><input type="checkbox" id="t-notext"><span class="tr"></span>Hide text</label></div>
+        <div class="row">
+          <button class="btn sm" data-ex="input">Input</button>
+          <button class="btn sm" data-ex="output">Output</button>
+          <button class="btn sm" data-ex="both">Both</button>
+        </div>
+        <hr>
+        <h3>Boost animation</h3>
+        <div class="row">
+          <button class="btn sm" data-ex="gif">GIF</button>
+          <button class="btn sm" data-ex="html">HTML player</button>
+        </div>
+        <p class="mnote" id="anim-note">Sweeps loop state → input → loop state for the focused channel.</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="shell">
+    <aside class="rail" aria-label="Controls">
+      <section class="sec" aria-labelledby="h-spins">
+        <div class="sec-h"><h2 id="h-spins">Spins</h2><span class="note">vector length j = k⁄2</span></div>
+        <div class="spin" id="spin-a">
+          <span class="swatch" style="background:var(--v)"></span><span class="sym" style="color:var(--v)">v</span>
+          <div class="stepper"><button data-d="-1" aria-label="Decrease a">−</button><output id="a-out" aria-label="a">5</output><button data-d="1" aria-label="Increase a">+</button></div>
+          <span class="jv" id="a-j">j = 5⁄2</span>
+        </div>
+        <div class="spin" id="spin-b">
+          <span class="swatch" style="background:var(--w)"></span><span class="sym" style="color:var(--w-ink)">w</span>
+          <div class="stepper"><button data-d="-1" aria-label="Decrease b">−</button><output id="b-out" aria-label="b">3</output><button data-d="1" aria-label="Increase b">+</button></div>
+          <span class="jv" id="b-j">j = 3⁄2</span>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-dir">
+        <div class="sec-h"><h2 id="h-dir">Directions</h2>
+          <div class="seg" id="unit-seg" role="group" aria-label="Angle units"><button data-unit="deg" aria-pressed="true">deg</button><button data-unit="rad" aria-pressed="false">rad</button></div>
+        </div>
+        <div class="gam">
+          <div class="row"><label for="g-range">Angle γ between v and w</label><output id="g-out" for="g-range">90°</output></div>
+          <input type="range" id="g-range" min="0" max="180" step="0.5" value="90" style="--thumb:var(--sum)">
+        </div>
+        <div class="coords" role="group" aria-label="Latitude and longitude of v and w">
+          <span class="sym" style="color:var(--v)">v</span><span class="k">lat</span><input type="range" id="v-lat" min="-90" max="90" step="0.5" style="--thumb:var(--v)" aria-label="v latitude"><input type="text" id="v-lat-o" class="numin" inputmode="text" aria-label="v latitude (degrees, or ×π in radian mode)">
+          <span></span><span class="k">lon</span><input type="range" id="v-lon" min="-180" max="180" step="0.5" style="--thumb:var(--v)" aria-label="v longitude"><input type="text" id="v-lon-o" class="numin" inputmode="text" aria-label="v longitude (degrees, or ×π in radian mode)">
+          <span class="sym" style="color:var(--w-ink)">w</span><span class="k">lat</span><input type="range" id="w-lat" min="-90" max="90" step="0.5" style="--thumb:var(--w)" aria-label="w latitude"><input type="text" id="w-lat-o" class="numin" inputmode="text" aria-label="w latitude (degrees, or ×π in radian mode)">
+          <span></span><span class="k">lon</span><input type="range" id="w-lon" min="-180" max="180" step="0.5" style="--thumb:var(--w)" aria-label="w longitude"><input type="text" id="w-lon-o" class="numin" inputmode="text" aria-label="w longitude (degrees, or ×π in radian mode)">
+        </div>
+        <div class="cart" id="cart"></div>
+        <div class="presets" role="group" aria-label="Presets">
+          <button class="btn sm" data-preset="default">Default</button>
+          <button class="btn sm" data-preset="spin">Spin ↑↓</button>
+          <button class="btn sm" data-preset="anti">Antiparallel</button>
+          <button class="btn sm" data-preset="ortho">Orthogonal</button>
+        </div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-ch">
+        <div class="sec-h"><h2 id="h-ch">Channels</h2><span class="note" id="decomp"></span></div>
+        <ol class="chans" id="chans"></ol>
+        <div class="sum" id="sum"></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-sqz">
+        <div class="sec-h"><h2 id="h-sqz">Spin squeezing</h2><span class="note" id="sqz-ch"></span></div>
+        <div class="sqz" id="sqz"></div>
+      </section>
+
+      <section class="sec" aria-labelledby="h-disp">
+        <div class="sec-h"><h2 id="h-disp">Display</h2><button class="btn sm" id="reset-btn" title="North up, zero longitude to the right (R)">Reset view</button></div>
+        <div class="toggles">
+          <label class="sw"><input type="checkbox" id="t-vec" checked><span class="tr"></span><span class="key" style="background:var(--v)"></span>Input vectors</label>
+          <label class="sw"><input type="checkbox" id="t-cont"><span class="tr"></span><span class="key" style="background:#2a4a6a"></span>Density contours <span class="note">(C)</span></label>
+          <label class="sw"><input type="checkbox" id="t-dots" checked><span class="tr"></span><span class="key" style="background:#11161f"></span>Peak dots</label>
+          <label class="sw"><input type="checkbox" id="t-cap"><span class="tr"></span><span class="key" style="background:#cf1322"></span>Uncertainty cap <span class="note">(red peak)</span></label>
+        </div>
+        <div class="gam" id="cap-row" hidden>
+          <div class="row"><label for="cap-range">Cap width δ</label><output id="cap-out">12%</output></div>
+          <input type="range" id="cap-range" min="1" max="40" step="1" value="12" style="--thumb:var(--sum)" aria-describedby="cap-hint">
+          <span class="note" id="cap-hint">reddens points with density ≥ (1−δ)·peak</span>
+        </div>
+        <div class="sec-h lay-row"><span class="note">Panels</span>
+          <div class="seg" id="lay-seg" role="group" aria-label="Panel layout"><button data-lay="auto" aria-pressed="true">Auto</button><button data-lay="cols" aria-pressed="false">Side by side</button><button data-lay="stacked" aria-pressed="false">Stacked</button></div>
+        </div>
+      </section>
+    </aside>
+
+    <div class="stage" id="stage" data-layout="cols">
+      <section class="panel in" aria-labelledby="h-in">
+        <div class="ph">
+          <h2 id="h-in">Input</h2><span class="tag">coherent states ψ<sub>v</sub>, ψ<sub>w</sub></span>
+          <div class="legend"><span><i style="background:var(--v)"></i>v</span><span><i style="background:var(--w)"></i>w</span></div>
+          <button class="btn solo" data-solo="in" aria-pressed="false" aria-label="Enlarge the input panel" title="Enlarge the input panel (I)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <div class="screen">
+          <canvas id="cv-in" tabindex="0" role="img" aria-label="Input coherent states"></canvas>
+          <div class="ov" id="ov-in">
+            <div class="cap" id="cap-in"></div>
+            <div class="hint" id="hint-in">drag a handle to aim v or w · drag to turn · scroll to zoom</div>
+          </div>
+          <div class="coach" id="coach" hidden>
+            <p><b>Quick start</b></p>
+            <ul>
+              <li>Drag the coloured <b>handles</b> to aim v and w.</li>
+              <li>Drag anywhere else to turn the view; both panels turn together.</li>
+              <li>Pick a <b>channel</b> to see one coupled state and its peak construction.</li>
+            </ul>
+            <button class="btn sm" id="coach-ok">Got it</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel out" aria-labelledby="h-out">
+        <div class="ph">
+          <h2 id="h-out" class="vh" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Output</h2>
+          <div class="tabs" role="tablist" aria-label="Output view">
+            <button role="tab" id="tab-all" data-mode="all" aria-selected="true">All channels<kbd>1</kbd></button>
+            <button role="tab" id="tab-shells" data-mode="shells" aria-selected="false" tabindex="-1">Shells<kbd>2</kbd></button>
+            <button role="tab" id="tab-focus" data-mode="focus" aria-selected="false" tabindex="-1">Focus<kbd>3</kbd></button>
+            <button role="tab" id="tab-boost" data-mode="boost" aria-selected="false" tabindex="-1">Boost<kbd>4</kbd></button>
+          </div>
+          <span class="tag" id="out-tag"></span>
+          <button class="btn solo" data-solo="out" aria-pressed="false" aria-label="Enlarge the output panel" title="Enlarge the output panel (O)"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        </div>
+        <div class="opts" id="opts">
+          <div class="grp" data-for="all"><span class="lab">Click a sphere to focus it</span></div>
+          <div class="grp" data-for="shells" hidden>
+            <div class="seg" id="shell-seg" role="group" aria-label="Shell style"><button data-shell="cut" aria-pressed="true">Cut-away</button><button data-shell="rings" aria-pressed="false">Rings</button></div>
+            <label class="sw"><input type="checkbox" id="t-spar"><span class="tr"></span><span class="key" style="background:var(--con)"></span>Peak line</label>
+            <label class="sw"><input type="checkbox" id="t-scon"><span class="tr"></span><span class="key" style="background:var(--sum)"></span>Parallelograms</label>
+          </div>
+          <div class="grp" data-for="focus boost" hidden>
+            <span class="lab">j</span><div class="picker" id="picker" role="group" aria-label="Channel"></div>
+          </div>
+          <div class="grp" data-for="focus boost" hidden>
+            <label class="sw"><input type="checkbox" id="t-fvec"><span class="tr"></span><span class="key" style="background:var(--v)"></span>Vectors</label>
+            <label class="sw"><input type="checkbox" id="t-con"><span class="tr"></span><span class="key" style="background:var(--con)"></span>Construction</label>
+            <label class="sw"><input type="checkbox" id="t-meanj"><span class="tr"></span><span class="key" style="background:#2f9e44"></span>Mean spin ⟨J⟩</label>
+            <label class="sw" data-only="focus"><input type="checkbox" id="t-full"><span class="tr"></span><span class="key" style="background:var(--ink)"></span>Full proof</label>
+            <label class="sw" data-only="focus"><input type="checkbox" id="t-ray"><span class="tr"></span><span class="key" style="background:var(--sum)"></span>v+w ray</label>
+            <label class="sw" data-only="boost"><input type="checkbox" id="t-axis" checked><span class="tr"></span><span class="key" style="background:#5b6478"></span>Boost axis</label>
+            <label class="sw" data-only="boost"><input type="checkbox" id="t-loop" checked><span class="tr"></span><span class="key" style="background:#0c8599"></span>Image of loop</label>
+          </div>
+          <div class="grp face" data-for="shells focus boost" hidden><button class="btn sm" id="face-btn" title="Turn the view so the v,w plane faces you (F)">Face v,w plane</button></div>
+        </div>
+        <div class="screen">
+          <canvas id="cv-out" tabindex="0" role="img" aria-label="Coupled states"></canvas>
+          <div class="ov" id="ov-out">
+            <div class="cap" id="cap-out"></div>
+            <div class="ramp" aria-hidden="true"><span>low</span><i></i><span>peak |ψ(x)|²</span></div>
+            <svg class="wgraph" id="wgraph" viewBox="0 0 184 118" preserveAspectRatio="xMidYMid meet" aria-hidden="true" hidden></svg>
+          </div>
+        </div>
+        <div class="transport" id="transport" hidden>
+          <button class="btn play" id="play" aria-label="Play the boost">▶</button>
+          <div class="scrub">
+            <svg class="spark" id="spark" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <input type="range" id="boost" min="0" max="1" step="0.001" value="1" aria-label="Boost from loop state (0) to input (1)" style="--thumb:var(--sum)">
+            <div class="ends"><span>← loop state (v, w antipodal)</span><span>input →</span></div>
+          </div>
+          <div class="readout">
+            <span class="nm" id="norm">‖ψ‖ = —</span>
+            <span class="tv" id="tval"></span>
+            <label class="sw"><input type="checkbox" id="t-fix"><span class="tr"></span>Fix ‖ψ‖ = 1</label>
+          </div>
+          <div class="warnmsg" id="boost-warn" hidden></div>
+        </div>
+        <p class="explain" id="explain"></p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<dialog class="guide" id="guide" aria-labelledby="g-title">
+  <div class="gh"><h2 id="g-title">How to read the studio</h2><button class="btn sm" id="guide-close">Close</button></div>
+  <div class="gb">
+    <p>Two coherent spin states ψ<sub>v</sub> ∈ V<sub>a</sub> and ψ<sub>w</sub> ∈ V<sub>b</sub> sit on the left. Their tensor product splits into channels V<sub>c</sub> with c ∈ {|a−b|, |a−b|+2, …, a+b}; the right panel shows the coupled states ψ<sup>(c)</sup> = P<sub>c</sub>(ψ<sub>v</sub> ⊗ ψ<sub>w</sub>).</p>
+    <p>Every sphere has radius equal to its spin length k⁄2. Its colour is the Husimi density |ψ(x)|², normalised to that state's own peak. The dot marks the peak m.</p>
+    <h3>The four output views</h3>
+    <dl>
+      <dt>All channels</dt><dd>Every channel side by side. Paler spheres carry less weight λ<sup>(c)</sup>; Σ λ² = 1.</dd>
+      <dt>Shells</dt><dd>All channels nested at true size, cut along the v,w plane (or drawn as rings in that plane). Every peak lies on one line through v+w, parallel to the bisector of v and w.</dd>
+      <dt>Focus</dt><dd>One channel with the geometric peak construction. <b>Full proof</b> adds the second parallelogram and the law-of-sines triangle.</dd>
+      <dt>Boost</dt><dd>Slides the coupled state along the Möbius boost toward m. The left end is the constant-height loop state with v, w antipodal; the right end is your chosen input.</dd>
+    </dl>
+    <h3>Controls</h3>
+    <dl>
+      <dt><kbd>1</kbd>–<kbd>4</kbd></dt><dd>Switch output view</dd>
+      <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous / next channel</dd>
+      <dt><kbd>Space</kbd></dt><dd>Play or pause the boost (Boost view)</dd>
+      <dt><kbd>C</kbd></dt><dd>Density contours on or off</dd>
+      <dt><kbd>F</kbd></dt><dd>Turn the v,w plane to face you (Shells, Focus, Boost)</dd>
+      <dt><kbd>I</kbd> / <kbd>O</kbd></dt><dd>Enlarge the input or output panel; <kbd>Esc</kbd> shows both again</dd>
+      <dt><kbd>R</kbd> or double-click</dt><dd>Reset the view orientation</dd>
+      <dt>Arrows, <kbd>+</kbd> <kbd>−</kbd></dt><dd>Turn and zoom when a screen has focus</dd>
+    </dl>
+    <h3>What is computed</h3>
+    <div class="fx">ψ<sub>p</sub><sup>(k)</sup> = Σ<sub>i</sub> √C(k,i) p̄₀<sup>i</sup> p̄₁<sup>k−i</sup> e<sub>i</sub>,  density |ψ(x)|² = |⟨ψ<sub>x</sub>|ψ⟩|²</div>
+    <div class="fx">β<sup>(c)</sup><sub>M</sub> = Σ ⟨j₁m₁ j₂m₂ | J M⟩ ψ<sub>v,m₁</sub> ψ<sub>w,m₂</sub>,   λ<sup>(c)</sup> = ‖β<sup>(c)</sup>‖</div>
+    <div class="fx">peak angle from v:  α = γ⁄2 + arcsin( (b−a)/c · sin(γ⁄2) )</div>
+    <div class="fx">boost: tan(φ′⁄2) = e<sup>−t</sup> tan(φ⁄2),  f<sub>φ</sub>(t)² = e<sup>−t</sup> sin²(φ⁄2) + e<sup>t</sup> cos²(φ⁄2),  T = −atanh( cos(γ⁄2) / D ),  D = √(1 − ((b−a)/c)² sin²(γ⁄2))</div>
+    <p>The density is evaluated per pixel on the GPU from the coupled coefficient vector, so the dot is the true argmax; the α formula is a check, not an input. Only the angle γ between v and w changes the shapes and weights; everything else is an overall rotation. In the Boost view ‖ψ‖ is the L² norm, the Euclidean norm of the coupled coefficient vector.</p>
+    <h3>Uncertainty cap</h3>
+    <p><b>Display → Uncertainty cap</b> paints a red cap over the density: every point at least (1−δ)·peak is reddened, fading up from the blue at the cap's edge to a bright red at the very peak, with the blue density and contours still underneath — so you can watch the <em>shape</em> of the peak change. It applies to both the input and output spheres; the width δ is adjustable. It and the <b>Peak dots</b> marker are independent toggles, so you can show either, both, or neither.</p>
+    <h3>Mean spin and spin squeezing</h3>
+    <p>In Focus and Boost, <b>Mean spin ⟨J⟩</b> draws the green mean-spin vector of the coupled state. The rail reports, for the focused channel, the Kitagawa–Ueda shape parameter ξ²<sub>S</sub>, the Wineland parameter ξ²<sub>R</sub>, the quantum Fisher information F and the gain F/N; <b>ξ²<sub>R</sub> &lt; 1 (sub-SQL)</b> means the state beats the standard quantum limit. These come from ⟨J⟩ and the 3×3 spin covariance.</p>
+    <h3>Boosted loop state</h3>
+    <p>In Boost, <b>Image of loop</b> draws the teal image of the constant-height loop σ under the boost; its brightness along the loop is the weight h(t) = f<sub>ψ</sub>(τ)<sup>c</sup> from the boosted-loop-state construction. Enlarge the output panel (O) to see h(t) plotted — it flattens at the loop end and sharpens toward m as you boost toward the input. The weight is non-constant because the boost axis m differs from the loop axis ℓ (with ℓ·m = (a−b)/c), even though m itself lies on σ; it peaks exactly at m — the loop point fixed by the boost — and for large c it is approximately Gaussian there.</p>
+  </div>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<!-- ============================ pure math (no DOM, no three.js) ============================ -->
+<script id="spin-math">
+"use strict";
+/* ==================================================================================================
+   SPIN-COUPLING MATHEMATICS — the single source of mathematical truth for the visualiser.
+
+   This module is PURE: no DOM, no WebGL, no three.js. Every number the app draws (sphere colours,
+   peak positions, channel weights, boost geometry, squeezing read-outs) is produced here, so the
+   display can be checked against the mathematics by reading this one file. It is self-contained; the
+   companion MATH.md restates each formula and names the function that implements it.
+
+   The one unavoidable duplicate is the GPU density shader (DENS_FS, in the app script): it re-evaluates
+   the Husimi amplitude per pixel for speed. Its CPU twin densityShaderForm() lives here and is the
+   reference the shader matches step-for-step, so the shader stays testable against this module.
+
+   ---- Objects -----------------------------------------------------------------------------------
+   • A spin j is stored as the integer  k = 2j ≥ 0.  A pure state of spin j is a vector in ℂ^{k+1}
+     with orthonormal basis e_0,…,e_k.  Basis index I ↔ magnetic number  m = I − k/2  (standard
+     Clebsch–Gordan convention; e_I is the J_z = (I − j) eigenstate).
+   • |ψ_d⟩ = the SU(2) spin-coherent ("most classical") state pointing at a unit direction d ∈ S².
+   • Husimi / Berezin density  ρ_ψ(x) = |⟨ψ_x | ψ⟩|²  — how strongly ψ points toward x.
+   • Clebsch–Gordan fusion  V_a ⊗ V_b ≅ ⊕_c V_c ,  c ∈ {|a−b|, |a−b|+2, …, a+b}.  The coupled state
+     in channel c is  β^(c) = P_c(ψ_v ⊗ ψ_w);  its weight is  λ_c = ‖β^(c)‖  with  Σ_c λ_c² = 1.
+   • The peak m of a coupled density; the SL(2,ℂ) "boost"; the boosted constant-height (Dicke) loop
+     state; and the Kitagawa–Ueda / Wineland / quantum-Fisher squeezing figures of merit.
+
+   ---- Conventions -------------------------------------------------------------------------------
+   • 3-vectors are plain [x,y,z] arrays, assumed unit unless noted.  The NORTH POLE is +y.
+     dirFromLatLon / latLonOf convert the UI's latitude (elevation from the equator) and longitude
+     (azimuth) to and from this frame.  The app's "standard Cartesian" read-out relabels the axes
+     z-up and scales by the vector length j; that relabelling lives in the app, not here.
+   • Angles are in radians.  γ = ∠(v,w) is the angle between the two inputs; only γ (not the overall
+     orientation) changes the shapes and weights.
+   • Spin-coherent states are unit-norm.  Coupled vectors keep their natural norm λ = ‖β‖.
+   Each section states its formula, how it is implemented, and any approximation.
+   ================================================================================================== */
+var SpinMath = (function(){
+  const PI = Math.PI;
+  const clamp = (x,lo,hi)=> x<lo?lo:(x>hi?hi:x);
+
+  /* ---------- combinatorics + Clebsch–Gordan coefficients ----------
+     binom(n,k) = n!/(k!(n−k)!), via log-factorials (logFact memoised) so large k stay stable.
+     cg(j1,m1,j2,m2,J,M) = ⟨j1 m1, j2 m2 | J M⟩, the Clebsch–Gordan coefficient — the amplitude for two
+     spins (j1,m1),(j2,m2) to combine into total (J,M). Standard Racah single-sum closed form:
+        ⟨..|J M⟩ = δ_{M,m1+m2} √(2J+1) √[ Δ(j1,j2,J) (J+M)!(J−M)!(j1−m1)!(j1+m1)!(j2−m2)!(j2+m2)! ]
+                   × Σ_t (−1)^t / [ t!(j1+j2−J−t)!(j1−m1−t)!(j2+m2−t)!(J−j2+m1+t)!(J−j1−m2+t)! ],
+     with the triangle factor Δ(j1,j2,J) = (j1+j2−J)!(j1−j2+J)!(−j1+j2+J)!/(j1+j2+J+1)!.
+     The code groups every factorial under one √(exp(pre)) and sums the alternating t-series; the sum
+     range is the t for which all six factorial arguments are ≥ 0. Exact (no approximation). Verified
+     against reference CG tables and by the orthonormality Σ λ_c² = 1 the app displays. */
+  const LF=[0,0];
+  function logFact(n){ if(n<LF.length) return LF[n]; let v=LF[LF.length-1];
+    for(let i=LF.length;i<=n;i++){ v+=Math.log(i); LF[i]=v; } return LF[n]; }
+  function binom(n,k){ if(k<0||k>n) return 0; return Math.exp(logFact(n)-logFact(k)-logFact(n-k)); }
+  function cg(j1,m1,j2,m2,J,M){
+    if(Math.abs(M-(m1+m2))>1e-9) return 0;
+    if(J<Math.abs(j1-j2)-1e-9 || J>j1+j2+1e-9) return 0;
+    if(Math.abs(m1)>j1+1e-9||Math.abs(m2)>j2+1e-9||Math.abs(M)>J+1e-9) return 0;
+    const pre=0.5*( Math.log(2*J+1)+logFact(j1+j2-J)+logFact(j1-j2+J)+logFact(-j1+j2+J)-logFact(j1+j2+J+1)
+      +logFact(J+M)+logFact(J-M)+logFact(j1-m1)+logFact(j1+m1)+logFact(j2-m2)+logFact(j2+m2) );
+    let sum=0;
+    const tmin=Math.max(0,Math.round(j2-J-m1),Math.round(j1-J+m2));
+    const tmax=Math.min(Math.round(j1+j2-J),Math.round(j1-m1),Math.round(j2+m2));
+    for(let t=tmin;t<=tmax;t++){
+      const den=logFact(t)+logFact(j1+j2-J-t)+logFact(j1-m1-t)+logFact(j2+m2-t)+logFact(J-j2+m1+t)+logFact(J-j1-m2+t);
+      sum+=((t%2)?-1:1)*Math.exp(pre-den);
+    }
+    return sum;
+  }
+  // The coupling projector P_c only needs the CG coefficients ⟨j1 m1, j2 m2 | J M⟩ with j1=a/2, j2=b/2,
+  // J=c/2. Indices run I1=0..a, I2=0..b over the two inputs (m1=I1−a/2, m2=I2−b/2), Ic=0..c over the
+  // channel (M=Ic−c/2), linked by M=m1+m2 ⇒ Ic = I1+I2 − (a+b−c)/2. This table caches the nonzero rows
+  // (I1,I2,Ic,coef) once per (a,b,c); couple() just sums over them.
+  const cgCache=new Map();
+  function cgTable(a,b,c){
+    const key=a+','+b+','+c; let t=cgCache.get(key); if(t) return t;
+    const j1=a/2,j2=b/2,J=c/2,kk=(a+b-c)/2, rows=[];
+    for(let i1=0;i1<=a;i1++){ const m1=i1-j1;
+      for(let i2=0;i2<=b;i2++){ const Ic=i1+i2-kk; if(Ic<0||Ic>c) continue;
+        const coef=cg(j1,m1,j2,i2-j2,J,m1+(i2-j2)); if(coef===0) continue;
+        rows.push(i1,i2,Ic,coef); } }
+    t=new Float64Array(rows); cgCache.set(key,t); return t;
+  }
+  // the channels present in V_a ⊗ V_b: c = |a−b|, |a−b|+2, …, a+b (steps of 2 keep c integer)
+  function allowedC(a,b){ const out=[]; for(let c=Math.abs(a-b);c<=a+b;c+=2) out.push(c); return out; }
+
+  /* ---------- 3-vectors (plain [x,y,z] arrays; +y is the north pole) ----------
+     dirFromLatLon: lat = elevation above the equator, lon = azimuth about +y, giving the unit vector
+        [ sin(90°−lat)cos(lon), cos(90°−lat), sin(90°−lat)sin(lon) ] = [cos(lat)cos(lon), sin(lat), cos(lat)sin(lon)].
+     latLonOf inverts it. perpTo(d) returns some unit vector ⟂ d (used when v,w are (anti)parallel and
+     span no unique plane). angle(p,q)=arccos(p·q), clamped to avoid NaN at the poles. */
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+  const cross=(p,q)=>[p[1]*q[2]-p[2]*q[1], p[2]*q[0]-p[0]*q[2], p[0]*q[1]-p[1]*q[0]];
+  const add=(p,q)=>[p[0]+q[0],p[1]+q[1],p[2]+q[2]];
+  const scl=(p,s)=>[p[0]*s,p[1]*s,p[2]*s];
+  const axpy=(p,q,s)=>[p[0]+q[0]*s,p[1]+q[1]*s,p[2]+q[2]*s];   // p + s q
+  const len=p=>Math.hypot(p[0],p[1],p[2]);
+  const unit=p=>{ const l=len(p)||1; return [p[0]/l,p[1]/l,p[2]/l]; };
+  const angle=(p,q)=>Math.acos(clamp(dot(p,q),-1,1));
+  function dirFromLatLon(latDeg,lonDeg){ const phi=(90-latDeg)*PI/180, th=lonDeg*PI/180;
+    return [Math.sin(phi)*Math.cos(th), Math.cos(phi), Math.sin(phi)*Math.sin(th)]; }
+  function latLonOf(d){ return { lat:90-Math.acos(clamp(d[1],-1,1))*180/PI, lon:Math.atan2(d[2],d[0])*180/PI }; }
+  // a unit vector perpendicular to d (used when v, w are parallel and span no plane)
+  function perpTo(d){ return unit(Math.abs(d[1])<0.9 ? cross([0,1,0],d) : cross([1,0,0],d)); }
+
+  /* ---------- spin-coherent states ----------
+     coherent(k,d): the SU(2) spin-coherent state of spin j=k/2 pointing at unit direction d, written in
+     the e_0..e_k basis. With d at polar angle φ from +y and azimuth θ (so s=sin(φ/2), c=cos(φ/2)):
+        ⟨e_i | ψ_d⟩ = √C(k,i) · s^i · c^{k−i} · e^{−i i θ}      (i = 0..k)
+     This is the binomial expansion of the rank-k symmetric power of the spinor (c, s e^{−iθ}); it is the
+     orbit of the highest-weight state under rotation, i.e. the "most classical" state toward d. Unit-norm
+     because Σ_i C(k,i) s^{2i} c^{2(k−i)} = (s²+c²)^k = 1. Exact. scaleVec multiplies a state by a real
+     scalar (used by the boost, which rescales the two coherent factors). */
+  function coherent(k,d){
+    const theta=Math.atan2(d[2],d[0]), phi=Math.acos(clamp(d[1],-1,1));
+    const s=Math.sin(phi/2), c=Math.cos(phi/2);
+    const re=new Float64Array(k+1), im=new Float64Array(k+1);
+    for(let i=0;i<=k;i++){ const mag=Math.sqrt(binom(k,i))*Math.pow(s,i)*Math.pow(c,k-i), ang=-theta*i;
+      re[i]=mag*Math.cos(ang); im[i]=mag*Math.sin(ang); }
+    return {re,im};
+  }
+  const scaleVec=(v,s)=>({re:v.re.map(x=>x*s), im:v.im.map(x=>x*s)});
+  // couple(a,b,c, ψ_v, ψ_w): the channel-c part of the tensor product, β^(c) = P_c(ψ_v ⊗ ψ_w), i.e.
+  //   β^(c)_Ic = Σ_{m1+m2=M} ⟨j1 m1, j2 m2 | J M⟩ (ψ_v)_{I1} (ψ_w)_{I2} ,   M = Ic − c/2, J = c/2.
+  // Implemented as a complex sum over the cached CG rows. Returns the (unnormalised) vector and its norm
+  // λ = ‖β^(c)‖; λ² is channel c's weight, and Σ_c λ² = 1 (CG orthonormality — shown live as "Σλ²").
+  function couple(a,b,c,va,vb){
+    const tab=cgTable(a,b,c), re=new Float64Array(c+1), im=new Float64Array(c+1);
+    for(let r=0;r<tab.length;r+=4){ const i1=tab[r],i2=tab[r+1],Ic=tab[r+2],coef=tab[r+3];
+      const ar=va.re[i1],ai=va.im[i1],br=vb.re[i2],bi=vb.im[i2];
+      re[Ic]+=coef*(ar*br-ai*bi); im[Ic]+=coef*(ar*bi+ai*br); }
+    let n2=0; for(let i=0;i<=c;i++) n2+=re[i]*re[i]+im[i]*im[i];
+    return {re,im,lambda:Math.sqrt(n2)};
+  }
+
+  /* ---------- Husimi density  ρ_ψ(x) = |⟨ψ_x | ψ⟩|²  (the colour on every sphere) ----------
+     For a normalised state ψ = Σ_I (β_I/λ) e_I of spin c/2, the overlap with the coherent state at a
+     point x (spinor (c_x, s_x e^{−iθ}) as above) is a homogeneous degree-c polynomial in that spinor:
+        ⟨ψ_x | ψ⟩ = Σ_I  w_I · (s_x e^{−iθ})^{? } (c_x)^{?}  with  w_I = √C(c,I) · β_I/λ.
+     Concretely ρ_ψ(x) = |Σ_{I=0}^{c} w_I p0^{I} p1^{c−I}|², where (p0,p1) is the point's spinor. The
+     √C(c,I) factor converts coupled coefficients into the coherent-overlap (Bargmann) basis. This is
+     exactly the Berezin covariant symbol; it peaks where ψ is "most classical". weights() precomputes
+     w_I; a state with λ≈0 (the singlet in a degenerate limit) is flagged zero. */
+  function weights(c,vec,lam){
+    const wr=new Float64Array(c+1), wi=new Float64Array(c+1);
+    if(!(lam>1e-12)) return {wr,wi,c,zero:true};
+    for(let I=0;I<=c;I++){ const s=Math.sqrt(binom(c,I))/lam; wr[I]=s*vec.re[I]; wi[I]=s*vec.im[I]; }
+    return {wr,wi,c,zero:false};
+  }
+  // GPU layout for the shader: a vec2[25] array (real,imag) with entry k = w_{c−k}, so that evaluating
+  // Σ_I w_I p0^I p1^{c−I} becomes a plain Horner recurrence S ← S·p0 + w_{c−k}·p1^k (see densityShaderForm).
+  function gpuWeights(W){ const out=new Float32Array(50);
+    for(let I=0;I<=W.c;I++){ const k=W.c-I; out[2*k]=W.wr[I]; out[2*k+1]=W.wi[I]; } return out; }
+  // densityAt: the reference evaluation of ρ_ψ(x) in the (θ,φ) parametrisation — p0 = s·e^{iθ}, p1 = c,
+  // amplitude Σ_I w_I p0^I p1^{c−I} accumulated by powering p0 and p1^{c−I}. Plain and exact; used for the
+  // argmax search in maxDensity and as the ground truth for tests. Exact (floating point only).
+  function densityAt(W,d){
+    const c=W.c, phi=Math.acos(clamp(d[1],-1,1)), theta=Math.atan2(d[2],d[0]);
+    const s=Math.sin(phi/2), cc=Math.cos(phi/2), p0r=Math.cos(theta)*s, p0i=Math.sin(theta)*s;
+    let pr=1,pi=0,ar=0,ai=0;
+    for(let I=0;I<=c;I++){ const p1=Math.pow(cc,c-I);
+      ar+=(W.wr[I]*pr-W.wi[I]*pi)*p1; ai+=(W.wr[I]*pi+W.wi[I]*pr)*p1;
+      const nr=pr*p0r-pi*p0i, ni=pr*p0i+pi*p0r; pr=nr; pi=ni; }
+    return ar*ar+ai*ai;
+  }
+  // densityShaderForm: the EXACT recurrence the GPU fragment shader runs, kept on the CPU so the shader is
+  // testable. Difference from densityAt: it builds the point's spinor (p0,p1) from Cartesian d in whichever
+  // of two charts is regular there (d.y > −0.5 uses (d.x+i d.z, 1+d.y); else (1−d.y, d.x−i d.z)) to avoid the
+  // pole singularity, normalises it, then runs the Horner scheme S←S·p0 + w·p1^k. Must match DENS_FS exactly.
+  function densityShaderForm(W,d){
+    let p0r,p0i,p1r,p1i;
+    if(d[1]>-0.5){ p0r=d[0]; p0i=d[2]; p1r=1+d[1]; p1i=0; } else { p0r=1-d[1]; p0i=0; p1r=d[0]; p1i=-d[2]; }
+    const nn=Math.sqrt(p0r*p0r+p0i*p0i+p1r*p1r+p1i*p1i); p0r/=nn;p0i/=nn;p1r/=nn;p1i/=nn;
+    const G=gpuWeights(W); let Sr=G[0],Si=G[1], kr=p1r,ki=p1i;
+    for(let k=1;k<=W.c;k++){ const tr=Sr*p0r-Si*p0i, ti=Sr*p0i+Si*p0r;
+      Sr=tr+G[2*k]*kr-G[2*k+1]*ki; Si=ti+G[2*k]*ki+G[2*k+1]*kr;
+      const nr=kr*p1r-ki*p1i, ni=kr*p1i+ki*p1r; kr=nr; ki=ni; }
+    return Sr*Sr+Si*Si;
+  }
+  // maxDensity: the peak value max_x ρ_ψ(x), used only to normalise each sphere's colour ramp to its own
+  // maximum. APPROXIMATION: starts from the analytic peak m (peakDir, the true argmax for a coupled coherent
+  // state) and refines with a coarse 18×36 lat/lon grid to cover degenerate/ring cases. Only the colour
+  // SCALE depends on this; peak POSITIONS (the dots) use the exact analytic m, never this grid.
+  function maxDensity(W,peak){
+    if(W.zero) return 0;
+    let mx=peak?densityAt(W,peak):0;
+    const NL=18,NO=36;
+    for(let i=0;i<=NL;i++){ const phi=PI*i/NL, sp=Math.sin(phi), cp=Math.cos(phi);
+      for(let j=0;j<NO;j++){ const th=2*PI*j/NO; const v=densityAt(W,[sp*Math.cos(th),cp,sp*Math.sin(th)]); if(v>mx) mx=v; } }
+    return mx;
+  }
+
+  /* ---------- geometry of the density peak ----------
+     The coupled density of channel c peaks at a point m lying in the v,w plane. Measuring the angle α of m
+     from v (toward w), the peak construction is
+        α = γ/2 + arcsin( (b−a)/c · sin(γ/2) ) ,          γ = ∠(v,w).
+     Reading: start at the bisector (γ/2) and tilt by arcsin((b−a)/c·sin(γ/2)) toward the heavier input.
+     Special cases: a=b ⇒ α=γ/2 (peak on the bisector); when c=|a−b| (extreme channel) the arcsin argument
+     is ±sin(γ/2) and α collapses to 0 or γ (peak on an input). As γ→π the peak opens into a constant-height
+     ring (the loop state). The density shader finds the argmax independently per pixel, so the drawn dot and
+     the shaded peak coincide only if this formula is right — a built-in visual check.
+     planeFrame builds an orthonormal in-plane frame {v, e2, n}: e2 is the component of w ⟂ v (normalised),
+     n = v×e2 is the plane normal; γ and a degeneracy flag (v∥w) come along. */
+  function planeFrame(v,w){
+    const cosg=clamp(dot(v,w),-1,1), gamma=Math.acos(cosg);
+    let e2=axpy(w,v,-cosg); const degenerate=len(e2)<1e-5;
+    e2 = degenerate ? perpTo(v) : unit(e2);
+    return {e2, n:unit(cross(v,e2)), gamma, degenerate};
+  }
+  // peakAlpha: the angle α of the peak from v, α = γ/2 + arcsin((b−a)/c·sin(γ/2)) (clamped for safety).
+  function peakAlpha(a,b,c,gamma){ const arg=clamp(((b-a)/c)*Math.sin(gamma/2),-1,1); return gamma/2+Math.asin(arg); }
+  // peakDir: that angle as a unit vector in the v,w plane, m = cos(α)·v + sin(α)·e2.
+  function peakDir(a,b,c,v,w){
+    const f=planeFrame(v,w), alpha=peakAlpha(a,b,c,f.gamma);
+    const dir=unit(add(scl(v,Math.cos(alpha)),scl(f.e2,Math.sin(alpha))));
+    return {dir, alpha, gamma:f.gamma, e2:f.e2, n:f.n, degenerate:f.degenerate&&Math.abs(f.gamma-PI)<0.02};
+  }
+
+  /* ---------- the SL(2,ℂ) boost B_t^(m), and the boosted loop state ----------
+     A boost toward axis m by rapidity t is the non-unitary (Lorentz) map that, on the sphere, slides points
+     toward m. On a spinor it is diag(e^{t/2}, e^{−t/2}) in a frame with m at a pole; on S² a point at angle φ
+     from m moves to φ′ with
+        tan(φ′/2) = e^{−t} tan(φ/2),
+     and the coherent state there picks up a positive scalar factor (the norm of the boosted spinor)
+        f_φ(t) = √( e^{−t} sin²(φ/2) + e^{t} cos²(φ/2) ) .
+     Because the two inputs are rank-a and rank-b symmetric powers, boosting v,w by t multiplies their coherent
+     states by f^a and f^b respectively (boostedState). The point of the construction: there is a special
+     rapidity T that boosts the input pair until it becomes ANTIPODAL — then the coupled state is a plain
+     constant-height (Dicke) "loop state". For inputs placed symmetrically at γ, the antipodalising rapidity is
+        T = −artanh( cos(γ/2) / D ),   D = √(1 − s² sin²(γ/2)),   s = (b−a)/c.
+     So the Boost view interpolates (slider u∈[0,1]) between the loop state (u=0, full boost t=T) and the input
+     (u=1, t=0). All of this is proved/√-checked in the companion notes; here it is implemented directly. */
+  // boost3(d,m,t): image of unit d under the boost toward m by t, plus the scalar factor f_φ(t). Fixed points
+  // d=±m are returned unchanged (with f=e^{∓t/2}). Exact.
+  function boost3(d,m,t){
+    const cphi=clamp(dot(d,m),-1,1), phi=Math.acos(cphi);
+    const f=Math.sqrt(Math.exp(-t)*Math.pow(Math.sin(phi/2),2)+Math.exp(t)*Math.pow(Math.cos(phi/2),2));
+    if(phi<1e-6||PI-phi<1e-6) return {dir:d.slice(),f};
+    const eperp=unit(axpy(d,m,-cphi)), php=2*Math.atan(Math.exp(-t)*Math.tan(phi/2));
+    return {dir:unit(add(scl(m,Math.cos(php)),scl(eperp,Math.sin(php)))), f};
+  }
+  // boostT: the antipodalising rapidity T = −artanh(cos(γ/2)/D), D = √(1 − ((b−a)/c)² sin²(γ/2)). Exact.
+  function boostT(a,b,c,gamma){
+    const s=(b-a)/c, S=Math.sin(gamma/2), C=Math.cos(gamma/2);
+    const D=Math.sqrt(Math.max(1e-12,1-s*s*S*S));
+    return -Math.atanh(clamp(C/D,-0.999999,0.999999));
+  }
+  // boostedState: boost both inputs by t toward m and rebuild the coherent factors scaled by f^a, f^b; returns
+  // the boosted directions, the factors, and the two (scaled) coherent vectors ready for couple().
+  function boostedState(a,b,c,v,w,m,t){
+    const bv=boost3(v,m,t), bw=boost3(w,m,t);
+    const va=scaleVec(coherent(a,bv.dir),Math.pow(bv.f,a)), vb=scaleVec(coherent(b,bw.dir),Math.pow(bw.f,b));
+    return {v:bv.dir,w:bw.dir,fv:bv.f,fw:bw.f,va,vb};
+  }
+  // boostCurve: the L² norm λ = ‖β^(c)‖ sampled along the slider u∈[0,1] (t = (1−u)T), i.e. how the coupled
+  // state's magnitude grows from loop state to input — the little sparkline under the Boost transport.
+  function boostCurve(a,b,c,v,w,n){
+    const g=angle(v,w); if(!(c>0&&g>2e-3&&g<PI-2e-3)) return null;
+    const m=peakDir(a,b,c,v,w).dir, T=boostT(a,b,c,g), out=new Float64Array(n);
+    for(let i=0;i<n;i++){ const u=i/(n-1), st=boostedState(a,b,c,v,w,m,(1-u)*T); out[i]=couple(a,b,c,st.va,st.vb).lambda; }
+    return out;
+  }
+  /* loopImage: the constant-height loop σ of the loop state, drawn as the image of that loop under the boost,
+     with the weight function h(t) of the "bicoherent states as boosted loop states" construction.
+     • The loop axis ℓ is the input-v boosted to the antipodal (loop) end: ℓ = B_T^(m)(v).  One checks
+       ℓ·m = (a−b)/c exactly, so the loop σ — the circle of points at angle φ_σ from ℓ with cos φ_σ = (a−b)/c —
+       passes through the peak m.
+     • At slider u the loop is boosted toward m by τ = −u·T. A loop point d at angle θ from m carries weight
+       h = f_θ(τ)^c (the c-th power of the boost factor): the loop reweighted by distance from m, peaked at m,
+       → Gaussian for large c. The drawn image point is B_τ^(m)(d).
+     Returns unit image points pts[], the weights h[] and their max, and τ,N. The app scales pts by the sphere
+     radius and maps h to the dashes' opacity; the 2-D inset plots h(t). (v,w are the INPUT directions.) */
+  function loopImage(a,b,c,v,w,boostU){
+    const m=peakDir(a,b,c,v,w).dir, T=boostT(a,b,c,angle(v,w)), tau=-boostU*T;
+    const ell=boost3(v,m,T).dir;                                   // loop axis = input-v boosted to the antipode
+    const cphi=clamp((a-b)/c,-1,1), sphi=Math.sqrt(Math.max(0,1-cphi*cphi));
+    const dm=dot(m,ell); let e1=axpy(m,ell,-dm); if(len(e1)<1e-6) e1=perpTo(ell); e1=unit(e1);  // e1 ⟂ ell, toward m
+    const e2=cross(ell,e1), N=120, pts=[], h=[]; let hmax=1e-12;   // so ψ=0 (below) is the loop point nearest m
+    for(let i=0;i<=N;i++){ const ps=-PI+2*PI*i/N, cp=Math.cos(ps), sp=Math.sin(ps);
+      const d=[ell[0]*cphi+(e1[0]*cp+e2[0]*sp)*sphi, ell[1]*cphi+(e1[1]*cp+e2[1]*sp)*sphi, ell[2]*cphi+(e1[2]*cp+e2[2]*sp)*sphi];
+      const th=Math.acos(clamp(dot(d,m),-1,1)), f=Math.sqrt(Math.exp(-tau)*Math.pow(Math.sin(th/2),2)+Math.exp(tau)*Math.pow(Math.cos(th/2),2));
+      const hv=Math.pow(f,c); h.push(hv); if(hv>hmax) hmax=hv;
+      pts.push(boost3(d,m,tau).dir); }
+    return {pts,h,hmax,tau,N};
+  }
+
+  /* ---------- exact symbolic display (recover tidy closed forms from floats) ----------
+     These only format numbers for the UI; they never feed back into the physics. Each searches small
+     rationals p/q (tolerance ~1e-7) and gives up (returns null) for non-special values, so the caller shows
+     a decimal instead. gcd, sqfree (largest-square-factor split) are the helpers.
+       radical(P) = √P as m√r/(…) when P is a small rational in [0,1] (channel weights, λ²).
+       ratio(P)   = P as p/q in [0,1].
+       piFrac(x)  = x/π as a π-fraction string "pπ/q" (angle read-outs in radian mode).
+       piMult(x)  = the bare multiple x/π as "p/q" (what you edit when typing a multiple of π).
+       radNum(r)  = any real r as ±(p√s)/(q√t) when r² is a small rational (Cartesian components); else null. */
+  function gcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ [a,b]=[b,a%b]; } return a||1; }
+  function sqfree(n){ let m=1,r=n; for(let k=2;k*k<=r;k++){ while(r%(k*k)===0){ r/=k*k; m*=k; } } return {m,r}; }
+  function radical(P){   // lambda = sqrt(P) as a tidy radical when P is a small-denominator rational
+    if(P<1e-9) return '0'; if(Math.abs(P-1)<1e-9) return '1';
+    let p=0,q=0;
+    for(let qq=1;qq<=72;qq++){ const pp=Math.round(P*qq); if(pp>=0&&pp<=qq&&Math.abs(P-pp/qq)<1e-7){ p=pp; q=qq; break; } }
+    if(!q) return null;
+    const g=gcd(p,q); p/=g; q/=g;
+    const sp=sqfree(p), sq=sqfree(q); let A=sp.m, B=sq.m; const g2=gcd(A,B); A/=g2; B/=g2;
+    const num= sp.r===1 ? String(A) : (A===1?`√${sp.r}`:`${A}√${sp.r}`);
+    const den= sq.r===1 ? (B===1?'':String(B)) : (B===1?`√${sq.r}`:`${B}√${sq.r}`);
+    return den===''?num:`${num}/${den}`;
+  }
+  function ratio(P){
+    if(P<1e-9) return '0'; if(Math.abs(P-1)<1e-9) return '1';
+    for(let q=1;q<=72;q++){ const p=Math.round(P*q); if(p>=0&&p<=q&&Math.abs(P-p/q)<1e-7){ const g=gcd(p,q); return (q/g===1)?String(p/g):`${p/g}/${q/g}`; } }
+    return null;
+  }
+  function piFrac(rad){
+    if(Math.abs(rad)<1e-9) return '0';
+    const m=rad/PI, sign=m<0?'−':'', am=Math.abs(m);
+    for(let q=1;q<=12;q++){ const p=Math.round(am*q); if(p>0&&Math.abs(am-p/q)<1e-4){
+      const g=gcd(p,q), P=p/g, Q=q/g, num=(P===1?'π':P+'π'); return sign+(Q===1?num:num+'/'+Q); } }
+    return sign+am.toFixed(3)+'π';
+  }
+  // the bare multiple k with rad = kπ, as a tidy fraction when possible (for typing a multiple of π)
+  function piMult(rad){
+    if(Math.abs(rad)<1e-9) return '0';
+    const m=rad/PI, sign=m<0?'-':'', am=Math.abs(m);
+    for(let q=1;q<=12;q++){ const p=Math.round(am*q); if(p>0&&Math.abs(am-p/q)<1e-4){
+      const g=gcd(p,q), P=p/g, Q=q/g; return sign+(Q===1?String(P):P+'/'+Q); } }
+    return sign+(+am.toFixed(4));
+  }
+  // a real number as ±(p√s)/(q√t) when r² is a small-denominator rational; else null (→ caller shows a decimal)
+  function radNum(r){
+    if(Math.abs(r)<1e-9) return '0';
+    const sign=r<0?'−':'', P=r*r; let p=0,q=0;
+    for(let qq=1;qq<=144;qq++){ const pp=Math.round(P*qq); if(pp>=1&&Math.abs(P-pp/qq)<1e-7){ p=pp; q=qq; break; } }
+    if(!q) return null;
+    const g=gcd(p,q); p/=g; q/=g;
+    const sp=sqfree(p), sq=sqfree(q); let A=sp.m, B=sq.m; const g2=gcd(A,B); A/=g2; B/=g2;
+    const num= sp.r===1 ? String(A) : (A===1?`√${sp.r}`:`${A}√${sp.r}`);
+    const den= sq.r===1 ? (B===1?'':String(B)) : (B===1?`√${sq.r}`:`${B}√${sq.r}`);
+    return sign+(den===''?num:`${num}/${den}`);
+  }
+  const halfStr=k=>(k%2===0)?String(k/2):(k+'⁄2');
+  const fmt=x=>(Math.round(x*1000)/1000).toFixed(3);
+
+  /* ---------- spin squeezing & metrology ----------
+     Treat the spin-c/2 coupled state as N = c qubits. From the mean spin ⟨J⟩ and the symmetric spin
+     covariance Γ_ab = ½⟨J_a J_b + J_b J_a⟩ − ⟨J_a⟩⟨J_b⟩ (a,b ∈ {x,y,z}) we form the standard figures:
+       • Kitagawa–Ueda   ξ_S² = 4 · min_⟂ Var(J_⟂) / N   (shape: <1 ⇒ the transverse noise is squeezed),
+         where min_⟂ is the smaller eigenvalue of Γ restricted to the plane ⟂ ⟨J⟩.
+       • Wineland        ξ_R² = (j/|⟨J⟩|)² · ξ_S²         (metrology: <1 ⇒ beats the standard quantum limit),
+         the extra (j/|⟨J⟩|)² being the contrast penalty for a shortened mean spin.
+       • Quantum Fisher  F = 4 · λ_max(Γ)  (pure state, optimal generator);  gain F/N  (Heisenberg ⇒ F=N²).
+     Mean spin and covariance come from J_z = diag(m), J_± the standard ladders on m = I − c/2, and
+     J_x=(J_+ +J_-)/2, J_y=(J_+ −J_-)/2i acting on the NORMALISED coupled vector; ⟨J_aJ_b⟩ = ⟨J_aψ|J_bψ⟩.
+     These are rotation-invariant scalars, so the exact index↔axis identification is immaterial; they are
+     cross-checked to machine precision against the a=b closed forms ξ_S²=cos(γ/2)|⟨J_z⟩|/j, ξ_R²=j cos(γ/2)/|⟨J_z⟩|,
+     F=2|⟨J_z⟩|/cos(γ/2). If ⟨J⟩≈0 (an equatorial ring) the ξ's are undefined and only F is returned. */
+  // eigvals3: eigenvalues of a symmetric 3×3 by a few cyclic Jacobi sweeps (robust; converges fast at 3×3).
+  function eigvals3(a,b,cc,d,e,f){
+    let A=[[a,b,cc],[b,d,e],[cc,e,f]];
+    for(let it=0;it<24;it++){
+      let p=0,q=1,mx=Math.abs(A[0][1]);
+      if(Math.abs(A[0][2])>mx){ mx=Math.abs(A[0][2]); p=0; q=2; }
+      if(Math.abs(A[1][2])>mx){ mx=Math.abs(A[1][2]); p=1; q=2; }
+      if(mx<1e-15) break;
+      const app=A[p][p],aqq=A[q][q],apq=A[p][q];
+      const ph=0.5*Math.atan2(2*apq,aqq-app), c=Math.cos(ph),s=Math.sin(ph);
+      for(let k=0;k<3;k++){ const kp=A[k][p],kq=A[k][q]; A[k][p]=c*kp-s*kq; A[k][q]=s*kp+c*kq; }
+      for(let k=0;k<3;k++){ const pk=A[p][k],qk=A[q][k]; A[p][k]=c*pk-s*qk; A[q][k]=s*pk+c*qk; }
+    }
+    return [A[0][0],A[1][1],A[2][2]];
+  }
+  // spinApply: normalise the coupled vector and apply J_x,J_y,J_z to it (returns the three complex image
+  // vectors + the normalised state). Uses J_z=diag(M), J_±|M⟩ = √(J(J+1)−M(M±1))|M±1⟩, M=I−J. Shared by
+  // meanJ (⟨J_a⟩ = ⟨ψ|J_aψ⟩) and squeezing (⟨J_aJ_b⟩ = ⟨J_aψ|J_bψ⟩). Exact.
+  function spinApply(vec,c){
+    const J=c/2, n=c+1;
+    let nrm=0; for(let I=0;I<n;I++) nrm+=vec.re[I]*vec.re[I]+vec.im[I]*vec.im[I];
+    const s=nrm>1e-18?1/Math.sqrt(nrm):0;
+    const cr=new Float64Array(n), ci=new Float64Array(n);
+    for(let I=0;I<n;I++){ cr[I]=vec.re[I]*s; ci[I]=vec.im[I]*s; }
+    const xr=new Float64Array(n),xi=new Float64Array(n),yr=new Float64Array(n),yi=new Float64Array(n),zr=new Float64Array(n),zi=new Float64Array(n);
+    for(let I=0;I<n;I++){ const Mz=I-J;
+      zr[I]+=Mz*cr[I]; zi[I]+=Mz*ci[I];
+      const lp=Math.sqrt(Math.max(0,J*(J+1)-Mz*(Mz+1)));          // J_+ : |M> -> |M+1>  (index I -> I+1)
+      if(lp>0){ xr[I+1]+=0.5*lp*cr[I]; xi[I+1]+=0.5*lp*ci[I];
+        yr[I+1]+=0.5*lp*ci[I]; yi[I+1]+=-0.5*lp*cr[I]; }          // J_y gets (1/2i)·J_+
+      const lm=Math.sqrt(Math.max(0,J*(J+1)-Mz*(Mz-1)));          // J_- : |M> -> |M-1>  (index I -> I-1)
+      if(lm>0&&I>0){ xr[I-1]+=0.5*lm*cr[I]; xi[I-1]+=0.5*lm*ci[I];
+        yr[I-1]+=-0.5*lm*ci[I]; yi[I-1]+=0.5*lm*cr[I]; } }
+    return {J,n,cr,ci,xr,xi,yr,yi,zr,zi,ok:s>0};
+  }
+  const reIp=(ar,ai,br,bi,n)=>{ let r=0; for(let I=0;I<n;I++) r+=ar[I]*br[I]+ai[I]*bi[I]; return r; };
+  // mean spin <J> in the coefficient-vector (Dicke-quantisation) frame
+  function meanJ(vec,c){
+    if(!(c>0)) return [0,0,0]; const A=spinApply(vec,c); if(!A.ok) return [0,0,0];
+    return [reIp(A.cr,A.ci,A.xr,A.xi,A.n), reIp(A.cr,A.ci,A.yr,A.yi,A.n), reIp(A.cr,A.ci,A.zr,A.zi,A.n)];
+  }
+  // meanSpinVisual: the same mean spin rotated into the drawing frame so it can be shown as an arrow.
+  // The coefficient-vector frame and the visual frame differ by a fixed rotation R (per spin c); it is
+  // pinned by the fact that a coherent state at visual axis e_k has ⟨J⟩ = j·e_k, so R's rows are the
+  // mine-frame means of coherent(c, e_x/e_y/e_z) (cached). Returns ⟨J⟩ in visual [x,y,z], length ≤ j.
+  const _calib=new Map();
+  function meanSpinVisual(vec,c){
+    if(!(c>0)) return null; const jm=meanJ(vec,c), J=c/2;
+    let cal=_calib.get(c);
+    if(!cal){ cal={x:meanJ(coherent(c,[1,0,0]),c), y:meanJ(coherent(c,[0,1,0]),c), z:meanJ(coherent(c,[0,0,1]),c)}; _calib.set(c,cal); }
+    const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    return [d(cal.x,jm)/J, d(cal.y,jm)/J, d(cal.z,jm)/J];
+  }
+  // from the coupled coefficient vector, the symmetrised 3x3 spin covariance Γ and the squeezing parameters
+  function squeezing(vec,c){
+    if(!(c>0)) return null;                      // the singlet j = 0 has no spin
+    const A=spinApply(vec,c); if(!A.ok) return null;
+    const {n,cr,ci,xr,xi,yr,yi,zr,zi}=A;
+    const Jx=reIp(cr,ci,xr,xi,n), Jy=reIp(cr,ci,yr,yi,n), Jz=reIp(cr,ci,zr,zi,n);
+    // <Ja Jb> = <Ja ψ | Jb ψ>; the symmetric covariance is Re<..> − <Ja><Jb>
+    const g=[reIp(xr,xi,xr,xi,n)-Jx*Jx, reIp(xr,xi,yr,yi,n)-Jx*Jy, reIp(xr,xi,zr,zi,n)-Jx*Jz,
+             reIp(yr,yi,yr,yi,n)-Jy*Jy, reIp(yr,yi,zr,zi,n)-Jy*Jz, reIp(zr,zi,zr,zi,n)-Jz*Jz]; // [00,01,02,11,12,22]
+    const Jlen=Math.hypot(Jx,Jy,Jz), N=c, j=c/2;
+    const ev=eigvals3(g[0],g[1],g[2],g[3],g[4],g[5]), lmax=Math.max(ev[0],ev[1],ev[2]);
+    const F=4*lmax, FN=F/N;                                        // QFI (optimal generator) + gain
+    if(Jlen<1e-6) return {degenerate:true, Jlen, F, FN, j, N};     // Dicke ring: ξ² undefined
+    const n0=[Jx/Jlen,Jy/Jlen,Jz/Jlen];                            // transverse plane ⟂ mean spin
+    const a0=Math.abs(n0[0])<0.9?[1,0,0]:[0,1,0], d0=a0[0]*n0[0]+a0[1]*n0[1]+a0[2]*n0[2];
+    let t1=[a0[0]-d0*n0[0],a0[1]-d0*n0[1],a0[2]-d0*n0[2]]; const t1n=Math.hypot(t1[0],t1[1],t1[2])||1; t1=[t1[0]/t1n,t1[1]/t1n,t1[2]/t1n];
+    const t2=[n0[1]*t1[2]-n0[2]*t1[1], n0[2]*t1[0]-n0[0]*t1[2], n0[0]*t1[1]-n0[1]*t1[0]];
+    const gv=x=>[g[0]*x[0]+g[1]*x[1]+g[2]*x[2], g[1]*x[0]+g[3]*x[1]+g[4]*x[2], g[2]*x[0]+g[4]*x[1]+g[5]*x[2]];
+    const quad=(x,y)=>{ const gy=gv(y); return x[0]*gy[0]+x[1]*gy[1]+x[2]*gy[2]; };
+    const m11=quad(t1,t1), m22=quad(t2,t2), m12=quad(t1,t2);
+    const minVar=(m11+m22)/2-Math.sqrt(Math.max(0,(m11-m22)*(m11-m22)/4+m12*m12));
+    const xiS2=4*minVar/N, xiR2=(j/Jlen)*(j/Jlen)*xiS2;
+    return {xiS2,xiR2,F,FN,Jlen,Jx,Jy,Jz,j,N,minVar,subSQL:xiR2<1-1e-9};
+  }
+
+  /* ---------- derive: the single entry point the app calls each frame ----------
+     Input s = {a, b, v, w, mode, focusC, boostU}. It builds the two input coherent states (boosting them
+     toward the focused channel's peak by t=(1−boostU)T when mode==='boost'), then for every allowed channel
+     c produces {weight λ², peak m, and lazy getters for the density weights, colour max, and squeezing}.
+     Everything the views draw is a field of the returned object — so "what is displayed" is exactly "what
+     derive computed from the formulas above". v0,w0 keep the un-boosted inputs (the boost view needs them). */
+  function derive(s){
+    const a=s.a,b=s.b, cs=allowedC(a,b);
+    const focusC = cs.indexOf(s.focusC)>=0 ? s.focusC : cs[cs.length-1];
+    let v=s.v.slice(), w=s.w.slice(), boost=null, va, vb;
+    const gamma0=angle(v,w);
+    if(s.mode==='boost'){
+      const c=focusC;
+      if(c>0 && gamma0>2e-3 && gamma0<PI-2e-3){
+        const m=peakDir(a,b,c,v,w).dir, T=boostT(a,b,c,gamma0), t=(1-s.boostU)*T;
+        const st=boostedState(a,b,c,v,w,m,t);
+        const lamIn=couple(a,b,c,coherent(a,v),coherent(b,w)).lambda;
+        boost={c,m,T,t,fv:st.fv,fw:st.fw,lamIn,degenerate:false};
+        v=st.v; w=st.w; va=st.va; vb=st.vb;
+      } else boost={c,degenerate:true,lamIn:1,T:0,t:0};
+    }
+    if(!va){ va=coherent(a,v); vb=coherent(b,w); }
+    const frame=planeFrame(v,w), gamma=frame.gamma;
+    const channels=cs.map(c=>{
+      const vec=couple(a,b,c,va,vb), P=vec.lambda*vec.lambda, pk=peakDir(a,b,c,v,w);
+      const ch={c,vec,lambda:vec.lambda,P,radL:radical(P),ratP:ratio(P),peak:pk.dir,alpha:pk.alpha,degenerate:pk.degenerate,_W:null,_max:null,_sq:undefined};
+      ch.W=()=>ch._W||(ch._W=weights(c,vec,vec.lambda));
+      ch.gpu=()=>gpuWeights(ch.W());
+      ch.maxD=()=>ch._max!=null?ch._max:(ch._max=maxDensity(ch.W(),c>0?pk.dir:null));
+      ch.sq=()=>ch._sq!==undefined?ch._sq:(ch._sq=squeezing(vec,c));
+      return ch;
+    });
+    const coh={ v:weights(a,coherent(a,v),1), w:weights(b,coherent(b,w),1) };
+    const sumP=channels.reduce((t,ch)=>t+ch.P,0);
+    return {a,b,v,w,v0:s.v,w0:s.w,gamma,gamma0,frame,channels,focusC,boost,coh,sumP};
+  }
+
+  return {PI,clamp,binom,cg,cgTable,allowedC,dot,cross,add,scl,axpy,len,unit,angle,dirFromLatLon,latLonOf,perpTo,
+    coherent,scaleVec,couple,weights,gpuWeights,densityAt,densityShaderForm,maxDensity,planeFrame,peakAlpha,peakDir,
+    boost3,boostT,boostedState,boostCurve,loopImage,radical,ratio,piFrac,piMult,radNum,halfStr,fmt,eigvals3,squeezing,meanJ,meanSpinVisual,derive};
+})();
+if(typeof module!=='undefined') module.exports=SpinMath;
+</script>
+
+<!-- ============================ encoders: GIF + PDF (no libraries) ============================ -->
+<script id="encoders">
+"use strict";
+var Encoders = (function(){
+  // ---- GIF89a: one global 256-colour palette (median cut over all frames) + LZW ----
+  function buildPalette(frames){
+    const hist=new Uint32Array(32768);
+    for(const f of frames){ const d=f.data; for(let i=0;i<d.length;i+=4) hist[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)]++; }
+    const keys=[]; for(let k=0;k<32768;k++) if(hist[k]) keys.push(k);
+    const ch=(k,c)=> c===0?(k>>10)&31:(c===1?(k>>5)&31:k&31);
+    let boxes=[keys];
+    while(boxes.length<256){
+      let bi=-1,bs=-1,bc=0;
+      boxes.forEach((bx,i)=>{ if(bx.length<2) return;
+        for(let c=0;c<3;c++){ let lo=31,hi=0,n=0; for(const k of bx){ const v=ch(k,c); if(v<lo)lo=v; if(v>hi)hi=v; n+=hist[k]; }
+          const score=(hi-lo)*Math.sqrt(n); if(hi>lo&&score>bs){ bs=score; bi=i; bc=c; } } });
+      if(bi<0) break;
+      const bx=boxes[bi].sort((p,q)=>ch(p,bc)-ch(q,bc));
+      let tot=0; for(const k of bx) tot+=hist[k];
+      let acc=0,cut=bx.length-1;   // the colour where the count crosses half goes right, unless it is first
+      for(let i=0;i<bx.length;i++){ acc+=hist[bx[i]]; if(acc>=tot/2){ cut=Math.max(1,Math.min(bx.length-1,i)); break; } }
+      boxes.splice(bi,1,bx.slice(0,cut),bx.slice(cut));
+    }
+    const pal=new Uint8Array(768), lut=new Uint8Array(32768);
+    boxes.forEach((bx,i)=>{ let r=0,g=0,b=0,n=0;
+      for(const k of bx){ const h=hist[k]; r+=((k>>10)&31)*h; g+=((k>>5)&31)*h; b+=(k&31)*h; n+=h; }
+      pal[i*3]=Math.round(r/n*8.226); pal[i*3+1]=Math.round(g/n*8.226); pal[i*3+2]=Math.round(b/n*8.226);
+      for(const k of bx) lut[k]=i; });
+    return {pal,lut};
+  }
+  function lzw(ix,minSize){
+    const out=[]; let cur=0,shift=0;
+    const clear=1<<minSize, eoi=clear+1;
+    let size=minSize+1, next=eoi+1;
+    const emit=code=>{ cur|=code<<shift; shift+=size; while(shift>=8){ out.push(cur&255); cur>>>=8; shift-=8; } };
+    const table=new Int32Array(4096*256), gen=new Int32Array(4096*256); let g=1;
+    emit(clear);
+    let prefix=ix[0];
+    for(let i=1;i<ix.length;i++){
+      const k=ix[i], key=(prefix<<8)|k;
+      if(gen[key]===g){ prefix=table[key]; continue; }
+      emit(prefix);
+      if(next===4096){ emit(clear); next=eoi+1; size=minSize+1; g++; }
+      else { if(next>=(1<<size)) size++; table[key]=next++; gen[key]=g; }
+      prefix=k;
+    }
+    emit(prefix); emit(eoi);
+    if(shift>0) out.push(cur&255);
+    return out;
+  }
+  async function gif(frames,W,H,delayMs,onProg){
+    const {pal,lut}=buildPalette(frames);
+    const bytes=[]; const w16=v=>{ bytes.push(v&255,(v>>8)&255); };
+    const str=s=>{ for(let i=0;i<s.length;i++) bytes.push(s.charCodeAt(i)); };
+    str('GIF89a'); w16(W); w16(H); bytes.push(0xF7,0,0); for(let i=0;i<768;i++) bytes.push(pal[i]);
+    bytes.push(0x21,0xFF,0x0B); str('NETSCAPE2.0'); bytes.push(3,1,0,0,0);
+    const cs=Math.round(delayMs/10);
+    const parts=[new Uint8Array(bytes)];
+    for(let f=0;f<frames.length;f++){
+      const d=frames[f].data, ix=new Uint8Array(W*H);
+      for(let p=0,i=0;p<ix.length;p++,i+=4) ix[p]=lut[((d[i]>>3)<<10)|((d[i+1]>>3)<<5)|(d[i+2]>>3)];
+      const head=[0x21,0xF9,4,0x04,cs&255,(cs>>8)&255,0,0, 0x2C,0,0,0,0,W&255,W>>8,H&255,H>>8,0, 8];
+      const data=lzw(ix,8), blk=new Uint8Array(head.length+data.length+Math.ceil(data.length/255)+1);
+      blk.set(head,0); let o=head.length;
+      for(let i=0;i<data.length;i+=255){ const n=Math.min(255,data.length-i); blk[o++]=n; for(let j=0;j<n;j++) blk[o++]=data[i+j]; }
+      blk[o++]=0; parts.push(blk.subarray(0,o));
+      if(onProg) onProg((f+1)/frames.length);
+      if(f%4===3) await new Promise(r=>setTimeout(r,0));
+    }
+    parts.push(new Uint8Array([0x3B]));
+    return new Blob(parts,{type:'image/gif'});
+  }
+
+  // ---- PDF 1.4: one page, one lossless (Flate) RGB image; JPEG fallback without CompressionStream ----
+  async function pdf(canvas,ptPerPx){
+    const w=canvas.width,h=canvas.height; let data,filter;
+    if(typeof CompressionStream!=='undefined'){
+      const px=canvas.getContext('2d').getImageData(0,0,w,h).data, rgb=new Uint8Array(w*h*3);
+      for(let i=0,j=0;i<px.length;i+=4,j+=3){ rgb[j]=px[i]; rgb[j+1]=px[i+1]; rgb[j+2]=px[i+2]; }
+      const st=new Blob([rgb]).stream().pipeThrough(new CompressionStream('deflate'));
+      data=new Uint8Array(await new Response(st).arrayBuffer()); filter='/FlateDecode';
+    } else {
+      const jb=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.95));
+      data=new Uint8Array(await jb.arrayBuffer()); filter='/DCTDecode';
+    }
+    const pw=(w*ptPerPx).toFixed(2), ph=(h*ptPerPx).toFixed(2);
+    const enc=new TextEncoder(), parts=[], xref=[]; let off=0;
+    const put=x=>{ const b=typeof x==='string'?enc.encode(x):x; parts.push(b); off+=b.length; };
+    const obj=(n,body)=>{ xref[n]=off; put(`${n} 0 obj\n${body}\nendobj\n`); };
+    put('%PDF-1.4\n%âã\n');
+    obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+    xref[4]=off; put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter ${filter} /Length ${data.length} >>\nstream\n`);
+    put(data); put('\nendstream\nendobj\n');
+    const content=`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(5,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+    const xo=off;
+    let x='xref\n0 6\n0000000000 65535 f \n'; for(let i=1;i<=5;i++) x+=String(xref[i]).padStart(10,'0')+' 00000 n \n';
+    put(x+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xo}\n%%EOF\n`);
+    return new Blob(parts,{type:'application/pdf'});
+  }
+  return {gif,pdf,lzw,buildPalette};
+})();
+if(typeof module!=='undefined') module.exports=Encoders;
+</script>
+
+<!-- ============================ app ============================ -->
+<script id="app-script">
+"use strict";
+(function(){
+  const T=window.THREE, M=SpinMath;
+  if(!T){ document.querySelector('.shell').innerHTML='<p class="err">three.js could not load, so the 3D views are unavailable. Check the network connection and reload.</p>'; return; }
+  const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+  const PI=Math.PI, V=(x,y,z)=>new T.Vector3(x,y,z), VA=a=>new T.Vector3(a[0],a[1],a[2]), O=()=>new T.Vector3();
+  const store={ get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }, set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} } };
+
+  /* =================== colours for the 3D screens (always white) =================== */
+  const C3={ v:0xee6a10, w:0xc08a00, sum:0xd6336c, con:0x6741d9, ink:0x11161f, ring:0xd6336c, axis:0x5b6478, white:0xffffff, mean:0x2f9e44, loop:0x0c8599 };
+  const rgb=h=>[((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255];
+
+  /* =================== shaders ===================
+     DENS_FS is the ONLY place the core mathematics is duplicated outside SpinMath: it evaluates the Husimi
+     density ρ_ψ(x) = |Σ_I w_I p0^I p1^{c−I}|² per pixel on the GPU. It is the line-for-line mirror of
+     SpinMath.densityShaderForm() — same two-chart spinor (p0,p1), same Horner recurrence over the uCoef
+     weights w (= gpuWeights). If you change the density math, change it in BOTH and the CPU twin keeps the
+     shader testable. Everything after `float t=…` is presentation only (colour ramp, contours, red cap, cut
+     plane, lighting) and carries no physics. */
+  const DENS_VS=`
+    varying vec3 vLocal; varying vec3 vN;
+    void main(){ vLocal=position; vN=normalMatrix*normal; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
+  const DENS_FS=`
+    uniform vec2 uCoef[25]; uniform int uC; uniform float uInvMax; uniform float uBright;
+    uniform float uContours; uniform vec4 uCut; uniform float uLit; uniform float uPx;
+    uniform float uCap; uniform float uCapDelta;
+    varying vec3 vLocal; varying vec3 vN;
+    vec2 cmul(vec2 a, vec2 b){ return vec2(a.x*b.x-a.y*b.y, a.x*b.y+a.y*b.x); }
+    vec3 ramp(float t){
+      vec3 c0=vec3(.905,.922,.945), c1=vec3(.66,.80,.91), c2=vec3(.35,.62,.85), c3=vec3(.13,.40,.70), c4=vec3(.03,.19,.44);
+      if(t<.25) return mix(c0,c1,t*4.); if(t<.5) return mix(c1,c2,(t-.25)*4.); if(t<.75) return mix(c2,c3,(t-.5)*4.); return mix(c3,c4,(t-.75)*4.);
+    }
+    float iso(float t, float L, float fw){ return 1.0-smoothstep(0.0, fw, abs(t-L)); }
+    void main(){
+      vec3 d=normalize(vLocal);
+      if(uCut.w>.5 && dot(d,uCut.xyz)>0.0) discard;
+      vec2 p0, p1;                                   // spinor of the point, in whichever chart is regular there
+      if(d.y>-.5){ p0=vec2(d.x,d.z); p1=vec2(1.0+d.y,0.0); } else { p0=vec2(1.0-d.y,0.0); p1=vec2(d.x,-d.z); }
+      float nn=sqrt(dot(p0,p0)+dot(p1,p1)); p0/=nn; p1/=nn;
+      vec2 S=uCoef[0]; vec2 pk=p1;                   // homogeneous Horner: sum_I w_I p0^I p1^(c-I)
+      for(int k=1;k<25;k++){ if(k>uC) break; S=cmul(S,p0)+cmul(uCoef[k],pk); pk=cmul(pk,p1); }
+      float t=clamp(dot(S,S)*uInvMax,0.0,1.0);
+      vec3 col=mix(vec3(.96,.97,.99), ramp(t), uBright);
+      if(uContours>.5){
+        float fw=max(fwidth(t),1e-5)*0.6*max(uPx,1.0);
+        float L=max(max(iso(t,.8,fw),iso(t,.6,fw)),max(max(iso(t,.4,fw),iso(t,.2,fw)),iso(t,.08,fw)));
+        col=mix(col,vec3(.165,.29,.416),.62*L);
+      }
+      if(uCap>.5){                                   // recolour the peak: fade from the blue density into a bright red cap
+        float edge=1.0-uCapDelta;
+        float hv=uCapDelta>1e-4?clamp((t-edge)/uCapDelta,0.0,1.0):step(edge,t);   // 0 at the cap edge -> 1 at the peak
+        float m=smoothstep(0.0,1.0,hv);                            // soft fade in from the blue density at the edge
+        vec3 hot=mix(vec3(.80,.26,.28), vec3(1.0,.10,.08), hv*hv); // all red (no orange), brighter/more vivid at the peak
+        hot=mix(vec3(.96,.97,.99), hot, uBright);                  // dim with brightness, like the density
+        col=mix(col, hot, m);
+      }
+      if(uLit>.5){
+        vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n;
+        float lam=max(dot(n,normalize(vec3(-.35,.55,.76))),0.0);
+        float sh=.70+.30*lam, rim=1.0-abs(n.z);
+        sh*=1.0-.10*rim*rim*rim;
+        if(!gl_FrontFacing) sh*=.84;
+        col*=sh;
+      }
+      gl_FragColor=vec4(col,1.0);
+    }`;
+  // screen-space thick lines: each segment is a quad expanded in pixels, with dashes measured in pixels
+  const LINE_VS=`
+    attribute vec3 aB; attribute float aSide; attribute float aEnd; attribute vec4 aColor; attribute float aWidth; attribute vec3 aDash;
+    uniform vec2 uRes; uniform float uPx; uniform float uPPU;
+    varying vec4 vColor; varying float vSide; varying float vHalf; varying float vDist; varying vec2 vDash; varying vec3 vWorld;
+    void main(){
+      vWorld=(modelMatrix*vec4(aEnd>.5?aB:position,1.0)).xyz;
+      vec4 ca=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+      vec4 cb=projectionMatrix*modelViewMatrix*vec4(aB,1.0);
+      vec2 sa=ca.xy/ca.w*uRes*.5, sb=cb.xy/cb.w*uRes*.5;
+      vec2 dir=sb-sa; float L=length(dir); dir= L>1e-4 ? dir/L : vec2(1.0,0.0);
+      vec2 nrm=vec2(-dir.y,dir.x);
+      float hw=aWidth*uPx*.5;
+      vec4 c= aEnd>.5 ? cb : ca;
+      vec2 off=nrm*aSide*(hw+1.0)+dir*(aEnd*2.0-1.0)*hw;
+      c.xy+=off/(uRes*.5)*c.w;
+      gl_Position=c;
+      vColor=aColor; vSide=aSide; vHalf=hw; vDist=aDash.x*uPPU; vDash=aDash.yz*uPx;
+    }`;
+  // lines inside the unit's sphere fade like the vectors; lines on the surface (rings, rims) stay solid
+  const LINE_FS=`
+    uniform vec3 uCenter; uniform float uR; uniform float uDim;
+    varying vec4 vColor; varying float vSide; varying float vHalf; varying float vDist; varying vec2 vDash; varying vec3 vWorld;
+    void main(){
+      if(vDash.x>0.0){ float p=mod(vDist,vDash.x+vDash.y); if(p>vDash.x) discard; }
+      float d=abs(vSide)*(vHalf+1.0);
+      float a=clamp(vHalf+.5-d,0.0,1.0); if(a<=0.0) discard;
+      float inside= uR>0.0 ? 1.0-smoothstep(uR*.985,uR*.995,distance(vWorld,uCenter)) : 0.0;
+      gl_FragColor=vec4(vColor.rgb,vColor.a*a*mix(1.0,uDim,inside));
+    }`;
+  // round markers with a white rim; dimmed when their surface normal faces away from the viewer
+  const PT_VS=`
+    attribute vec4 aColor; attribute float aSize; attribute float aRim; attribute vec3 aNrm;
+    uniform float uPx; varying vec4 vColor; varying float vSize; varying float vRim;
+    void main(){
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+      float a=aColor.a, s=aSize;
+      if(dot(aNrm,aNrm)>.5){ vec3 nv=normalMatrix*aNrm; if(nv.z<-.02){ a*=.32; s*=.8; } }
+      vColor=vec4(aColor.rgb,a); vSize=s*uPx+2.0; vRim=aRim*uPx; gl_PointSize=vSize;
+    }`;
+  const PT_FS=`
+    varying vec4 vColor; varying float vSize; varying float vRim;
+    void main(){
+      float r=length(gl_PointCoord*2.0-1.0)*vSize*.5, R=vSize*.5-1.0;
+      float a=clamp(R+.5-r,0.0,1.0); if(a<=0.0) discard;
+      float core=clamp(R-vRim+.5-r,0.0,1.0);
+      gl_FragColor=vec4(mix(vec3(1.0),vColor.rgb,core),a*vColor.a);
+    }`;
+
+  function densityMat(sh,lit){
+    return new T.ShaderMaterial({
+      uniforms:{ uCoef:{value:new Float32Array(50)}, uC:{value:0}, uInvMax:{value:1}, uBright:{value:1},
+        uContours:{value:0}, uCut:{value:new T.Vector4(0,0,1,0)}, uLit:{value:lit?1:0}, uPx:sh.uPx,
+        uCap:{value:0}, uCapDelta:{value:0.12} },
+      vertexShader:DENS_VS, fragmentShader:DENS_FS, side:T.DoubleSide, extensions:{derivatives:true} });
+  }
+  function setDensity(mat,st){
+    const u=mat.uniforms; u.uCoef.value.set(st.gpu); u.uC.value=st.c; u.uInvMax.value=st.max>0?1/st.max:0;
+    u.uBright.value=st.bright; u.uContours.value=S.contours?1:0;
+    u.uCap.value=S.capMode?1:0; u.uCapDelta.value=S.capDelta;
+  }
+
+  /* =================== batched primitives =================== */
+  const LINE_DIM={value:0.5};
+  class LineBatch{
+    constructor(sh,overlay,fade){
+      this.n=0; this.cap=0;
+      this.mat=new T.ShaderMaterial({uniforms:{uRes:sh.uRes,uPx:sh.uPx,uPPU:sh.uPPU,uCenter:fade.uCenter,uR:fade.uR,uDim:LINE_DIM},vertexShader:LINE_VS,fragmentShader:LINE_FS,
+        transparent:true,depthTest:!overlay,depthWrite:false,side:T.DoubleSide});   // quad winding flips with line direction
+      this.mesh=new T.Mesh(new T.BufferGeometry(),this.mat); this.mesh.frustumCulled=false; this.mesh.renderOrder=overlay?6:2;
+      this.grow(64);
+    }
+    grow(cap){
+      const nv=cap*4, old=this.cap?{A:this.A,B:this.B,C:this.C,W:this.W,D:this.D}:null;
+      this.A=new Float32Array(nv*3); this.B=new Float32Array(nv*3); this.C=new Float32Array(nv*4); this.W=new Float32Array(nv); this.D=new Float32Array(nv*3);
+      if(old){ this.A.set(old.A); this.B.set(old.B); this.C.set(old.C); this.W.set(old.W); this.D.set(old.D); }
+      const side=new Float32Array(nv), end=new Float32Array(nv), idx=nv>65535?new Uint32Array(cap*6):new Uint16Array(cap*6);
+      for(let s=0;s<cap;s++){ const b=s*4; side[b]=-1; side[b+1]=1; side[b+2]=-1; side[b+3]=1; end[b+2]=end[b+3]=1;
+        idx.set([b,b+1,b+2,b+2,b+1,b+3],s*6); }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(this.A,3)); g.setAttribute('aB',new T.BufferAttribute(this.B,3));
+      g.setAttribute('aSide',new T.BufferAttribute(side,1)); g.setAttribute('aEnd',new T.BufferAttribute(end,1));
+      g.setAttribute('aColor',new T.BufferAttribute(this.C,4)); g.setAttribute('aWidth',new T.BufferAttribute(this.W,1));
+      g.setAttribute('aDash',new T.BufferAttribute(this.D,3)); g.setIndex(new T.BufferAttribute(idx,1));
+      this.mesh.geometry.dispose(); this.mesh.geometry=g; this.cap=cap;
+    }
+    begin(){ this.n=0; }
+    seg(A,B,col,alpha,width,dash,dist){
+      if(this.n>=this.cap) this.grow(this.cap*2);
+      const s=this.n++, L=A.distanceTo(B), c=rgb(col), d0=dist||0;
+      for(let k=0;k<4;k++){ const i=s*4+k;
+        this.A[i*3]=A.x; this.A[i*3+1]=A.y; this.A[i*3+2]=A.z; this.B[i*3]=B.x; this.B[i*3+1]=B.y; this.B[i*3+2]=B.z;
+        this.C[i*4]=c[0]; this.C[i*4+1]=c[1]; this.C[i*4+2]=c[2]; this.C[i*4+3]=alpha; this.W[i]=width;
+        this.D[i*3]=d0+(k>=2?L:0); this.D[i*3+1]=dash?dash[0]:0; this.D[i*3+2]=dash?dash[1]:0; }
+      return d0+L;
+    }
+    // a polyline; o = {w, a, dash:'dash'|'dot'|null, halo}
+    line(pts,col,o){
+      o=o||{}; const w=o.w||1.5, a=o.a==null?1:o.a, dash=o.dash==='dash'?[7,5]:(o.dash==='dot'?[2,4]:null);
+      pts=pts.filter(p=>p&&isFinite(p.x)&&isFinite(p.y)&&isFinite(p.z)); if(pts.length<2) return;
+      if(o.halo){ let d=0; for(let i=1;i<pts.length;i++) d=this.seg(pts[i-1],pts[i],C3.white,.9,w+3,dash,d); }
+      let d=0; for(let i=1;i<pts.length;i++) d=this.seg(pts[i-1],pts[i],col,a,w,dash,d);
+    }
+    end(){ const g=this.mesh.geometry; ['position','aB','aColor','aWidth','aDash'].forEach(k=>g.attributes[k].needsUpdate=true);
+      g.setDrawRange(0,this.n*6); this.mesh.visible=this.n>0; }
+  }
+  class PointBatch{
+    constructor(sh){
+      this.n=0; this.cap=0;
+      this.mat=new T.ShaderMaterial({uniforms:{uPx:sh.uPx},vertexShader:PT_VS,fragmentShader:PT_FS,transparent:true,depthTest:false,depthWrite:false});
+      this.mesh=new T.Points(new T.BufferGeometry(),this.mat); this.mesh.frustumCulled=false; this.mesh.renderOrder=8;
+      this.grow(16);
+    }
+    grow(cap){
+      const keep=this.cap?{P:this.P,C:this.C,S:this.S,R:this.R,N:this.N}:null;
+      this.P=new Float32Array(cap*3); this.C=new Float32Array(cap*4); this.S=new Float32Array(cap); this.R=new Float32Array(cap); this.N=new Float32Array(cap*3);
+      if(keep){ this.P.set(keep.P); this.C.set(keep.C); this.S.set(keep.S); this.R.set(keep.R); this.N.set(keep.N); }
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.BufferAttribute(this.P,3)); g.setAttribute('aColor',new T.BufferAttribute(this.C,4));
+      g.setAttribute('aSize',new T.BufferAttribute(this.S,1)); g.setAttribute('aRim',new T.BufferAttribute(this.R,1)); g.setAttribute('aNrm',new T.BufferAttribute(this.N,3));
+      this.mesh.geometry.dispose(); this.mesh.geometry=g; this.cap=cap;
+    }
+    begin(){ this.n=0; }
+    add(p,col,size,rim,alpha,nrm){
+      if(this.n>=this.cap) this.grow(this.cap*2);
+      const i=this.n++, c=rgb(col);
+      this.P.set([p.x,p.y,p.z],i*3); this.C.set([c[0],c[1],c[2],alpha==null?1:alpha],i*4); this.S[i]=size; this.R[i]=rim==null?1.25:rim;
+      this.N.set(nrm?[nrm.x,nrm.y,nrm.z]:[0,0,0],i*3);
+    }
+    end(){ const g=this.mesh.geometry; ['position','aColor','aSize','aRim','aNrm'].forEach(k=>g.attributes[k].needsUpdate=true);
+      g.setDrawRange(0,this.n); this.mesh.visible=this.n>0; }
+  }
+  const CYL=new T.CylinderGeometry(1,1,1,20,1), CONE=new T.ConeGeometry(1,1,24,1), UP=V(0,1,0);
+  // vectors: lit like the old Lambert arrows, but translucent wherever they sit inside the unit's sphere (radius uR
+  // around uCenter), so they read as seen through the surface; any part poking outside stays solid
+  const ARROW_VS=`
+    uniform vec3 uCenter; varying vec3 vN; varying float vD;
+    void main(){ vec4 wp=modelMatrix*vec4(position,1.0); vD=distance(wp.xyz,uCenter); vN=normalMatrix*normal;
+      gl_Position=projectionMatrix*viewMatrix*wp; }`;
+  const ARROW_FS=`
+    uniform vec3 uColor; uniform float uR; uniform float uDim; varying vec3 vN; varying float vD;
+    void main(){
+      float lam=max(dot(normalize(vN),normalize(vec3(-.4,.7,1.0))),0.0);
+      vec3 col=min(uColor*(.72+.55*lam),vec3(1.0));
+      float inside= uR>0.0 ? 1.0-smoothstep(uR*0.998,uR*1.006,vD) : 0.0;
+      gl_FragColor=vec4(col,mix(1.0,uDim,inside));
+    }`;
+  const ARROW_DIM={value:0.45};
+  class ArrowPool{
+    constructor(parent,shared){ this.parent=parent; this.shared=shared; this.items=[]; this.n=0; }
+    begin(){ this.n=0; }
+    add(origin,dir,len,r,col){
+      let it=this.items[this.n];
+      if(!it){ const m=new T.ShaderMaterial({uniforms:{uColor:{value:new T.Color(col)},uCenter:this.shared.uCenter,uR:this.shared.uR,uDim:ARROW_DIM},
+          vertexShader:ARROW_VS,fragmentShader:ARROW_FS,transparent:true});
+        const g=new T.Group(), sh=new T.Mesh(CYL,m), hd=new T.Mesh(CONE,m);
+        g.add(sh,hd); this.parent.add(g); it={g,sh,hd,m}; this.items.push(it); }
+      this.n++;
+      const head=Math.min(0.26*len,5*r), shaft=Math.max(0.001,len-head);
+      it.sh.scale.set(r,shaft,r); it.sh.position.set(0,shaft/2,0);
+      it.hd.scale.set(r*2.3,head,r*2.3); it.hd.position.set(0,shaft+head/2,0);
+      it.g.position.copy(origin); it.g.quaternion.setFromUnitVectors(UP,dir.clone().normalize());
+      it.m.uniforms.uColor.value.setHex(col); it.g.visible=len>1e-6;
+    }
+    end(){ for(let i=this.n;i<this.items.length;i++) this.items[i].g.visible=false; }
+  }
+  const SPHERE=new T.SphereGeometry(1,112,72), RING_N=200;
+
+  /* one rotatable "pivot": a density sphere plus its decorations, split over a base and an overlay scene */
+  class Unit{
+    constructor(p){
+      this.p=p; this.base=new T.Group(); this.over=new T.Group(); p.base.add(this.base); p.over.add(this.over);
+      this.mat=densityMat(p.sh,true); this.sphere=new T.Mesh(SPHERE,this.mat); this.base.add(this.sphere);
+      this.rings=[]; this.nr=0;
+      this.center=V(0,0,0); this.R=0; this.cutN=null;
+      this.arU={uCenter:{value:this.center},uR:{value:0}};   // center is shared by reference, so it tracks layout
+      this.dl=new LineBatch(p.sh,false,this.arU); this.base.add(this.dl.mesh);
+      this.ol=new LineBatch(p.sh,true,this.arU); this.over.add(this.ol.mesh);
+      this.op=new PointBatch(p.sh); this.over.add(this.op.mesh);
+      this.ar=new ArrowPool(this.over,this.arU);
+    }
+    begin(){ this.dl.begin(); this.ol.begin(); this.op.begin(); this.ar.begin(); this.nr=0; this.sphere.visible=false;
+      this.base.visible=this.over.visible=true; this.cutN=null; this.mat.uniforms.uCut.value.w=0; this.center.set(0,0,0); this.arU.uR.value=0; }
+    end(){ this.dl.end(); this.ol.end(); this.op.end(); this.ar.end(); for(let i=this.nr;i<this.rings.length;i++) this.rings[i].visible=false; }
+    hide(){ this.base.visible=this.over.visible=false; }
+    sphereAt(R,st){ this.R=R; this.arU.uR.value=R; this.sphere.visible=R>1e-6; this.sphere.scale.setScalar(Math.max(R,1e-4)); setDensity(this.mat,st); }
+    // flat density band of radius R in the plane spanned by u1,u2 (cross-section ring)
+    ring(R,th,u1,u2,st){
+      let m=this.rings[this.nr];
+      if(!m){ const g=new T.BufferGeometry(), pos=new Float32Array((RING_N+1)*2*3), idx=[];
+        for(let i=0;i<RING_N;i++){ const a=2*i; idx.push(a,a+1,a+2, a+2,a+1,a+3); }
+        g.setAttribute('position',new T.BufferAttribute(pos,3)); g.setIndex(idx);
+        m=new T.Mesh(g,densityMat(this.p.sh,false)); m.frustumCulled=false; this.base.add(m); this.rings.push(m); }
+      this.nr++; m.visible=true;
+      const pos=m.geometry.attributes.position.array;
+      for(let i=0;i<=RING_N;i++){ const t=2*PI*i/RING_N, d=u1.clone().multiplyScalar(Math.cos(t)).addScaledVector(u2,Math.sin(t));
+        const a=d.clone().multiplyScalar(R-th), b=d.clone().multiplyScalar(R+th);
+        pos.set([a.x,a.y,a.z,b.x,b.y,b.z],i*6); }
+      m.geometry.attributes.position.needsUpdate=true; setDensity(m.material,st);
+    }
+  }
+
+  /* =================== a screen: renderer, fixed orthographic camera, labels =================== */
+  class Panel{
+    constructor(canvas,ov,cap){
+      this.canvas=canvas; this.ov=ov; this.capEl=cap;
+      this.r=new T.WebGLRenderer({canvas,antialias:true,alpha:false});
+      this.r.setClearColor(0xffffff,1); this.r.autoClear=false;
+      this.sh={uRes:{value:new T.Vector2(1,1)},uPx:{value:1},uPPU:{value:100}};
+      this.base=new T.Scene(); this.over=new T.Scene();
+      this.over.add(new T.AmbientLight(0xffffff,.72)); const dl=new T.DirectionalLight(0xffffff,.55); dl.position.set(-.4,.7,1); this.over.add(dl);
+      this.cam=new T.OrthographicCamera(-1,1,1,-1,.1,1000);
+      this.hw=1; this.hh=1; this.cy=0; this.zoom=1; this.units=[]; this.labels=[]; this.nl=0; this.cssW=1; this.cssH=1; this.dpr=1;
+    }
+    unit(i){ while(this.units.length<=i) this.units.push(new Unit(this)); return this.units[i]; }
+    resize(){ if(!this.canvas.clientWidth||!this.canvas.clientHeight) return false;
+      const w=this.canvas.clientWidth, h=this.canvas.clientHeight, dpr=Math.min(window.devicePixelRatio||1,2);
+      if(w===this.cssW&&h===this.cssH&&dpr===this.dpr) return false;
+      this.cssW=w; this.cssH=h; this.dpr=dpr; this.r.setPixelRatio(dpr); this.r.setSize(w,h,false); this.updateCam(); return true; }
+    fit(hw,hh,cy){ this.hw=hw; this.hh=hh; this.cy=cy||0; this.updateCam(); }
+    updateCam(){
+      const A=this.cssW/this.cssH, FH=Math.max(this.hh,this.hw/A)*1.06/this.zoom; this.FH=FH;
+      Object.assign(this.cam,{left:-FH*A,right:FH*A,top:FH,bottom:-FH});
+      this.cam.position.set(0,this.cy,100); this.cam.lookAt(0,this.cy,0); this.cam.updateProjectionMatrix();
+      this.sh.uRes.value.set(this.cssW*this.dpr,this.cssH*this.dpr); this.sh.uPx.value=this.dpr; this.sh.uPPU.value=this.cssH*this.dpr/(2*FH);
+    }
+    pxPerUnit(){ return this.cssH/(2*this.FH); }   // CSS px per world unit
+    draw(cam){ cam=cam||this.cam; this.r.clear(); this.r.render(this.base,cam); this.r.clearDepth(); this.r.render(this.over,cam); }
+    lbegin(){ this.nl=0; }
+    label(html,unit,pos,cls){
+      let L=this.labels[this.nl];
+      if(!L){ const el=document.createElement('div'); this.ov.appendChild(el); L={el,html:null,cls:null,pos:V(0,0,0)}; this.labels.push(L); }
+      this.nl++; if(L.html!==html){ L.el.innerHTML=html; L.html=html; }
+      const c='lbl '+(cls||''); if(L.cls!==c){ L.el.className=c; L.cls=c; }
+      L.unit=unit; L.pos.copy(pos); L.el.hidden=false; L.on=true;
+    }
+    lend(){ for(let i=this.nl;i<this.labels.length;i++){ this.labels[i].el.hidden=true; this.labels[i].on=false; } }
+    world(L){ return L.unit ? L.unit.base.localToWorld(L.pos.clone()) : L.pos.clone(); }
+    project(){
+      this.base.updateMatrixWorld();
+      for(const L of this.labels){ if(!L.on) continue;
+        const p=this.world(L).project(this.cam), x=(p.x*.5+.5)*this.cssW, y=(-p.y*.5+.5)*this.cssH;
+        const ay=L.cls.indexOf('below')>=0?'0':'-50%';
+        L.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${ay})`; }
+    }
+    toScreen(v){ const p=v.clone().project(this.cam); return {x:(p.x*.5+.5)*this.cssW, y:(-p.y*.5+.5)*this.cssH}; }
+  }
+
+  /* =================== state =================== */
+  const MAXK=9, DEFAULT_Q=new T.Quaternion().setFromEuler(new T.Euler(-0.30,0.34,0));
+  const PRESETS={
+    default:{a:5,b:3,v:[60,60],w:[-30,60]},
+    spin:{a:1,b:1,v:[90,0],w:[-90,0]},
+    anti:{a:3,b:2,v:[0,0],w:[0,180]},
+    ortho:{a:4,b:4,v:[0,0],w:[0,90]},
+  };
+  const S={ a:5,b:3, v:M.dirFromLatLon(60,60), w:M.dirFromLatLon(-30,60), mode:'all', focusC:null, shell:'cut',
+    vectors:true, contours:false, fvec:false, con:false, full:false, ray:false, axis:true, spar:false, scon:false,
+    boostU:1, fixNorm:false, unit:'deg', fmt:'png', capMode:false, capDelta:0.12, meanj:false, loop:true, peakDots:true, exText:true };
+  const gQ=DEFAULT_Q.clone();
+  let D=null, playing=false, playDir=-1, lastT=0, weightCurve=null;
+
+  const inP=new Panel($('#cv-in'),$('#ov-in'),$('#cap-in'));
+  const outP=new Panel($('#cv-out'),$('#ov-out'),$('#cap-out'));
+
+  /* =================== render scheduling: nothing is drawn unless something changed =================== */
+  let needModel=true, needFit=true, needDraw=true, raf=0;
+  function invalidate(kind){
+    if(kind==='model'||kind==='fit') needModel=true;
+    if(kind==='fit') needFit=true;
+    needDraw=true; if(!raf) raf=requestAnimationFrame(frame);
+  }
+  function frame(now){
+    raf=0;
+    if(playing){ const dt=Math.min(0.05,(now-(lastT||now))/1000); lastT=now;
+      let u=S.boostU+playDir*dt*0.32; if(u<=0){ u=0; playDir=1; } if(u>=1){ u=1; playDir=-1; }
+      S.boostU=u; $('#boost').value=u; needModel=true; needDraw=true; }
+    if(needModel){ D=M.derive(S); S.focusC=D.focusC; build(needFit); syncUI(); needModel=false; needFit=false; }
+    if(needDraw){ drawAll(); needDraw=false; }
+    if(playing) raf=requestAnimationFrame(frame);
+  }
+  function applyView(){
+    for(const p of [inP,outP]) for(const u of p.units){
+      u.base.position.copy(u.center); u.over.position.copy(u.center);
+      u.base.quaternion.copy(gQ); u.over.quaternion.copy(gQ);
+      if(u.cutN){ const nw=u.cutN.clone().applyQuaternion(gQ), s=nw.z>0?1:-1;
+        const cu=u.mat.uniforms.uCut.value; cu.set(u.cutN.x*s,u.cutN.y*s,u.cutN.z*s,1); }
+    }
+  }
+  function drawAll(){ applyView(); inP.draw(); outP.draw(); inP.project(); outP.project(); }
+
+  /* =================== formatting helpers =================== */
+  const fmt=M.fmt, half=M.halfStr;
+  function fmtAng(rad){ if(S.unit==='rad') return M.piFrac(rad); const d=Math.round(rad*1800/PI)/10; return (Number.isInteger(d)?String(d):d.toFixed(1))+'°'; }
+  const fmtDeg=deg=>fmtAng(deg*PI/180);
+  // how a lat/lon field reads: degrees in deg mode; a π-fraction when idle / an editable π-multiple when focused in rad mode
+  function fieldStr(deg,focused){ if(S.unit!=='rad') return String(+deg.toFixed(2));
+    const rad=deg*PI/180; return focused?M.piMult(rad):M.piFrac(rad); }
+  // parse a typed field back to degrees, per unit; in rad mode the value is a multiple of π (accepts "1/3" or "0.5")
+  function parseField(str){ str=(str||'').trim().replace(/−/g,'-').replace(/π/g,'');
+    let v; if(str.indexOf('/')>=0){ const a=str.split('/'); v=parseFloat(a[0])/parseFloat(a[1]); } else v=parseFloat(str);
+    if(!isFinite(v)) return NaN; return S.unit==='rad' ? v*180 : v; }
+  const sub=n=>String(n).split('').map(d=>'₀₁₂₃₄₅₆₇₈₉'[d]||d).join('');
+  function setText(el,s){ if(el.textContent!==s) el.textContent=s; }
+  function setHTML(el,s){ if(el._h!==s){ el.innerHTML=s; el._h=s; } }
+  // standard Cartesian unit vector from the point's lat/lon (z up): (cosλcosφ, cosλsinφ, sinλ)
+  // standard Cartesian (z up) of the vector, scaled to its length L = spin radius; radical form when exact
+  function cartLine(name,dir,L,col){
+    const f=v=>{ const r=M.radNum(v); return r!==null?r:((v<0?'−':'')+Math.abs(v).toFixed(3)); };
+    const x=dir[0]*L, y=dir[2]*L, z=dir[1]*L;   // app frame is y up; standard display puts z up
+    return `<div><b style="color:${col}">${name}</b> = (${f(x)}, ${f(y)}, ${f(z)})</div>`; }
+
+  /* =================== shared 3D pieces =================== */
+  function stOf(ch,bright){ return {gpu:ch.gpu(),c:ch.c,max:ch.maxD(),bright}; }
+  // thin wrapper over SpinMath.loopImage (the pure math lives there): compute the boosted loop + weight h(t)
+  // from the INPUT directions, then lift the unit image points to three.js vectors on the sphere of radius R.
+  function loopImage(ch){
+    const c=ch.c, R=c/2, li=M.loopImage(S.a,S.b,c,D.v0,D.w0,S.boostU);
+    return {pts:li.pts.map(p=>V(p[0]*R*1.003,p[1]*R*1.003,p[2]*R*1.003)), hs:li.h, hmax:li.hmax, tau:li.tau, N:li.N, c};
+  }
+  // peak marker: a dot at m; as v,w approach antiparallel (last 20°) the dot shrinks and the ring of peaks opens out
+  function peakMarker(u,a,b,c,R,dotCol){
+    if(!(c>0)||!(R>0)||!S.peakDots) return;   // peak dots are an independent toggle
+    const f=M.planeFrame(D.v,D.w), gamma=f.gamma, alpha=M.peakAlpha(a,b,c,gamma), ca=Math.cos(alpha), sa=Math.sin(alpha);
+    const v=VA(D.v), e2=VA(f.e2), n=VA(f.n);
+    const pt=psi=>v.clone().multiplyScalar(ca).addScaledVector(e2,sa*Math.cos(psi)).addScaledVector(n,sa*Math.sin(psi));
+    const g0=PI-0.349;
+    let shrink=1;
+    if(gamma>g0){
+      const t=Math.min(1,(gamma-g0)/(PI-g0)), lim=t*PI; shrink=1-t;
+      if(lim>0.01){ const N=Math.max(8,Math.round(150*lim/PI)), pts=[];
+        for(let i=0;i<=N;i++) pts.push(pt(-lim+2*lim*i/N).multiplyScalar(R*1.004));
+        u.dl.line(pts,C3.ring,{w:3,a:t}); u.ol.line(pts,C3.ring,{w:1.2,a:.4*t,dash:'dash'}); }
+    }
+    if(shrink>0.01){ const d=pt(0); u.op.add(d.clone().multiplyScalar(R*1.01),dotCol,11*Math.sqrt(shrink),1.25,1,d); }
+  }
+  // "these lines are parallel": a double chevron pointing along u at p, lying in the plane with normal n
+  function chevron(L,p,u,n,size,col,halo){
+    u=u.clone().normalize(); const perp=V(0,0,0).crossVectors(n,u).normalize();
+    for(let k=0;k<2;k++){ const base=p.clone().addScaledVector(u,(k-0.5)*size*0.8), tip=base.clone().addScaledVector(u,size*0.5);
+      L.line([base.clone().addScaledVector(perp,size*0.6),tip,base.clone().addScaledVector(perp,-size*0.6)],col,{w:1.6,halo}); }
+  }
+  function parPair(L,pA,pB,u,n,size,col,halo){ u=u.clone().normalize();
+    const foot=pA.clone().addScaledVector(u,pB.clone().sub(pA).dot(u));
+    chevron(L,foot,u,n,size,col,halo); chevron(L,pB,u,n,size,col,halo); }
+
+  /* =================== input panel =================== */
+  function buildInput(fit){
+    const a=S.a,b=S.b,RA=a/2,RB=b/2, gap=0.55*Math.max(RA,RB)+0.35, cd=RA+RB+gap, Rm=Math.max(RA,RB);
+    const dragOK=S.mode!=='boost';
+    inP.lbegin();
+    [[0,D.v,RA,a,C3.v,'v',D.coh.v],[1,D.w,RB,b,C3.w,'w',D.coh.w]].forEach(([i,d,R,k,col,name,W])=>{
+      const u=inP.unit(i); u.begin(); u.center.set(i?cd/2:-cd/2,0,0);
+      u.sphereAt(R,{gpu:M.gpuWeights(W),c:k,max:1,bright:1});
+      const dir=VA(d);
+      if(S.vectors){ u.op.add(O(),C3.ink,6,0,.55); u.ar.add(O(),dir,R*0.985,0.026*R+0.009,col); }
+      if(S.peakDots){   // the coherent state peaks at its own direction, so this tip dot is the input peak dot
+        if(dragOK) u.op.add(dir.clone().multiplyScalar(R),col,14,2,1,dir);
+        else u.op.add(dir.clone().multiplyScalar(R),C3.ink,10,1.25,1,dir); }
+      u.handle=dragOK?{name,dir,R}:null;   // dragging still works from the tip area even when the dot is hidden
+      u.end();
+      inP.label(`<div class="lp" style="color:${name==='v'?'#c4560a':'#8a6100'}">j = ${half(k)}</div><div class="ls">${name} · radius ${half(k)}</div>`,null,V(u.center.x,-R,0),'below');
+    });
+    for(let i=2;i<inP.units.length;i++) inP.units[i].hide();
+    inP.lend();
+    if(fit) inP.fit(cd/2+Rm+0.2, Rm+0.45, -0.35);
+    const ll=M.latLonOf(D.v), lw=M.latLonOf(D.w);
+    setHTML(inP.capEl,`<b>γ = ∠(v,w) = ${fmtAng(D.gamma)}</b>${D.boost&&!D.boost.degenerate&&S.boostU<0.999?' (boosted)':''}<span class="ll"><br>v: lat ${fmtDeg(ll.lat)}, lon ${fmtDeg(ll.lon)}<br>w: lat ${fmtDeg(lw.lat)}, lon ${fmtDeg(lw.lon)}</span>`);
+    $('#cv-in').setAttribute('aria-label',`Input: coherent states of spin ${half(a)} and ${half(b)} at an angle of ${fmtAng(D.gamma)}`);
+  }
+
+  /* =================== output: all channels =================== */
+  // contiguous rows, choosing 1-3 rows to make the spheres as large as the panel allows. Labels are fixed-size
+  // DOM text, so their room is reserved in pixels: iterate the scale a few times until it settles.
+  function layoutAll(radii,cssW,cssH){
+    const n=radii.length, Re=radii.map(r=>Math.max(r,0.3)), aspect=cssW/cssH;
+    let ppu=cssH/(2*Math.max(...Re)+1), best=null;
+    for(let it=0;it<4;it++){
+      const labH=46/ppu, labW=128/ppu, gap=Math.max(0.5*Math.max(...radii,0.5)+0.3, 0.2), foot=26/ppu;
+      const cellW=i=>Math.max(2*Re[i],labW);
+      const rowGeom=(i0,i1)=>{ let w=0,h=0; for(let i=i0;i<i1;i++){ w+=cellW(i); h=Math.max(h,2*Re[i]); } w+=gap*(i1-i0-1); return {w,h:h+labH}; };
+      best=null;
+      const tryRows=cuts=>{ const rows=[]; let s0=0; for(const c of cuts.concat([n])){ rows.push([s0,c]); s0=c; }
+        const geo=rows.map(([i0,i1])=>rowGeom(i0,i1)), W=Math.max(...geo.map(g=>g.w)), H=geo.reduce((t,g)=>t+g.h,0)+gap*0.4*(rows.length-1)+foot;
+        const sc=Math.min(aspect/W,1/H); if(!best||sc>best.sc*1.02) best={sc,rows,geo,W,H,gap,foot,cellW}; };
+      tryRows([]);
+      for(let i=1;i<n;i++) tryRows([i]);
+      if(n>=5) for(let i=1;i<n;i++) for(let j=i+1;j<n;j++) tryRows([i,j]);
+      ppu=cssH*best.sc/1.06;
+    }
+    const xs=[],ys=[]; let y=best.H/2;
+    best.rows.forEach(([i0,i1],r)=>{ const g=best.geo[r]; let x=-g.w/2; const rowMax=Math.max(...Re.slice(i0,i1));
+      for(let i=i0;i<i1;i++){ const cw=best.cellW(i); xs[i]=x+cw/2; ys[i]=y-rowMax; x+=cw+best.gap; }
+      y-=g.h+best.gap*0.4; });
+    return {xs,ys,hw:best.W/2,hh:best.H/2};
+  }
+  function buildAll(fit){
+    const chs=D.channels, maxL=Math.max(...chs.map(c=>c.lambda),1e-9);
+    const lay=layoutAll(chs.map(c=>c.c/2), outP.cssW, outP.cssH);
+    chs.forEach((ch,i)=>{
+      const u=outP.unit(i), R=ch.c/2; u.begin(); u.center.set(lay.xs[i],lay.ys[i],0);
+      u.sphereAt(R,stOf(ch,0.25+0.75*ch.lambda/maxL));
+      if(R===0) u.op.add(O(),C3.ink,8,1.25);
+      peakMarker(u,S.a,S.b,ch.c,R,C3.ring);
+      u.pick={c:ch.c,R:Math.max(R,0.25)};
+      u.end();
+      outP.label(`<div class="lp">P = ${ch.ratP||fmt(ch.P)}</div><div class="ls">j = ${half(ch.c)} · λ = ${ch.radL||fmt(ch.lambda)}</div>`,
+        null,V(lay.xs[i],lay.ys[i]-Math.max(R,0.3),0),'below'+(ch.c===S.focusC?' sel':''));
+    });
+    for(let i=chs.length;i<outP.units.length;i++) outP.units[i].hide();
+    if(fit) outP.fit(lay.hw+0.1,lay.hh,0);
+    setText(outP.capEl,`${chs.length} channel${chs.length>1?'s':''}: c = ${chs.map(c=>c.c).join(', ')}`);
+    setHTML($('#out-tag'),'');
+  }
+
+  /* =================== output: nested shells =================== */
+  // shellConstruction draws the GEOMETRIC PROOF of the peak formula, it does not compute it: the peaks come
+  // from SpinMath.peakDir. It shows that every channel's peak lies on one line (through v+w, parallel to the
+  // v,w bisector) and the parallelogram/law-of-sines picture behind α = γ/2 + arcsin((b−a)/c·sin(γ/2)).
+  function shellConstruction(u,maxR,plain){
+    const a=S.a,b=S.b,A=a/2,B=b/2, g=D.gamma, sg=Math.sin(g), cgm=Math.cos(g);
+    const v=VA(D.v), e2=VA(D.frame.e2), n=VA(D.frame.n), P3=(x,y)=>v.clone().multiplyScalar(x).addScaledVector(e2,y);
+    const s2=[A+B*cgm,B*sg]; let bx=1+cgm,by=sg; const bl=Math.hypot(bx,by); const bisOK=bl>1e-4;   // no bisector when antiparallel
+    if(bisOK){ bx/=bl; by/=bl; }
+    const r=0.009*maxR+0.0045, L=u.ol; u.arU.uR.value=0;
+    if(S.scon){
+      u.op.add(O(),C3.ink,7,0);
+      u.ar.add(O(),v,A,r,C3.v); u.ar.add(O(),VA(D.w),B,r,C3.w);
+      const slen=Math.hypot(s2[0],s2[1])||1; u.ar.add(O(),P3(s2[0],s2[1]).normalize(),slen,r,C3.sum);
+      L.line([P3(A,0),P3(s2[0],s2[1])],C3.sum,{a:.7,dash:'dot'}); L.line([P3(B*cgm,B*sg),P3(s2[0],s2[1])],C3.sum,{a:.7,dash:'dot'});
+      if(sg>0.02) D.channels.forEach(ch=>{
+        const Rc=ch.c/2, pk=VA(ch.peak), mX=Rc*pk.dot(v), mY=Rc*pk.dot(e2), pB=mY/sg, pA=mX-pB*cgm;
+        const Pv=P3(pA,0), Pw=P3(pB*cgm,pB*sg), Mm=P3(mX,mY);
+        if(pA>A+1e-4) L.line([P3(A,0),Pv],C3.v,{a:.7,dash:'dot'});
+        if(pB>B+1e-4) L.line([P3(B*cgm,B*sg),Pw],C3.w,{a:.7,dash:'dot'});
+        L.line([Pv,Mm],C3.w,{a:.6,dash:'dash'}); L.line([Pw,Mm],C3.v,{a:.6,dash:'dash'});
+      });
+    }
+    if(S.spar && bisOK && by>0.04){
+      const o={w:plain?1.5:2,halo:!plain};
+      L.line([P3(-0.4*maxR*bx,-0.4*maxR*by),P3(1.3*maxR*bx,1.3*maxR*by)],C3.con,o);
+      const Ln=2.2*maxR; L.line([P3(s2[0]-Ln*bx,s2[1]-Ln*by),P3(s2[0]+Ln*bx,s2[1]+Ln*by)],C3.con,o);
+      parPair(L,P3(0,0),P3(s2[0]+0.3*maxR*bx,s2[1]+0.3*maxR*by),P3(bx,by),n,0.05*Math.max(maxR,0.6),C3.con,!plain);
+    }
+  }
+  function buildShells(fit){
+    const chs=D.channels, maxR=Math.max(...chs.map(c=>c.c/2),0.5), maxL=Math.max(...chs.map(c=>c.lambda),1e-9);
+    const v=VA(D.v), e2=VA(D.frame.e2);
+    if(S.shell==='rings'){
+      const u=outP.unit(0); u.begin();
+      chs.forEach(ch=>{ const R=ch.c/2; if(!(R>0)) return;
+        u.ring(R,0.03*maxR+0.012,v,e2,stOf(ch,0.3+0.7*ch.lambda/maxL));
+        const outline=[]; for(let i=0;i<=120;i++){ const t=2*PI*i/120; outline.push(v.clone().multiplyScalar(Math.cos(t)*R).addScaledVector(e2,Math.sin(t)*R)); }
+        u.dl.line(outline,0x2a4a6a,{w:1,a:.3});
+        if(S.peakDots){ const pk=VA(ch.peak); u.ol.line([O(),pk.clone().multiplyScalar(R)],C3.ink,{w:1,a:.3});
+          u.op.add(pk.clone().multiplyScalar(R),C3.ink,10,1.25); }
+      });
+      shellConstruction(u,maxR,true); u.end();
+      for(let i=1;i<outP.units.length;i++) outP.units[i].hide();
+      if(fit) outP.fit(maxR*1.3+0.3,maxR*1.3+0.3,0);
+      setHTML($('#out-tag'),'rings in the v,w plane');
+    } else {
+      const nrm=VA(D.frame.n);
+      chs.forEach((ch,i)=>{ const R=ch.c/2, u=outP.unit(i); u.begin();
+        u.sphereAt(R,stOf(ch,0.3+0.7*ch.lambda/maxL)); u.cutN=nrm.clone(); u.arU.uR.value=0;
+        if(R>0){ const rim=[]; for(let j=0;j<=160;j++){ const t=2*PI*j/160; rim.push(v.clone().multiplyScalar(Math.cos(t)*R).addScaledVector(e2,Math.sin(t)*R)); }
+          u.dl.line(rim,C3.ink,{w:1.3,a:.7});
+          if(S.peakDots){ const pk=VA(ch.peak); u.op.add(pk.clone().multiplyScalar(R),C3.ink,10,1.25); } }
+        else u.op.add(O(),C3.ink,8,1.25);
+        if(i===chs.length-1) shellConstruction(u,maxR,false);
+        u.end(); });
+      for(let i=chs.length;i<outP.units.length;i++) outP.units[i].hide();
+      if(fit) outP.fit(maxR*1.12+0.3,maxR*1.12+0.3,0);
+      setHTML($('#out-tag'),'nested shells, cut along the v,w plane');
+    }
+    setText(outP.capEl,`${chs.length} shell${chs.length>1?'s':''} · c = ${chs.map(c=>c.c).join(', ')}`);
+  }
+
+  /* =================== output: one channel (focus + boost) =================== */
+  function buildFocus(fit){
+    const a=S.a,b=S.b, isBoost=S.mode==='boost', ch=D.channels.find(x=>x.c===S.focusC)||D.channels[D.channels.length-1];
+    const c=ch.c, R=c/2, bst=D.boost;
+    const bright=(isBoost&&!S.fixNorm&&bst&&!bst.degenerate)?Math.max(0.12,Math.min(1,ch.lambda/(bst.lamIn||1))):1;
+    const u=outP.unit(0); u.begin(); u.sphereAt(R,stOf(ch,bright));
+    if(R===0) u.op.add(O(),C3.ink,8,1.25);
+    for(let i=1;i<outP.units.length;i++) outP.units[i].hide();
+    if(!(isBoost&&S.loop)) peakMarker(u,a,b,c,R,C3.ink);   // the loop image stands in for the peak circle in the boost view
+    const v=VA(D.v), w=VA(D.w), e2=VA(D.frame.e2), nrm=VA(D.frame.n), g=D.gamma;
+    const P3=(x,y)=>v.clone().multiplyScalar(x).addScaledVector(e2,y);
+    const vV=v.clone().multiplyScalar(a/2), wV=w.clone().multiplyScalar(b/2), sV=vV.clone().add(wV);
+    const pk=VA(ch.peak), L=u.ol;
+    outP.lbegin();
+    if(S.fvec){ const r=0.012*R+0.0048+0.004;
+      u.op.add(O(),C3.ink,6,0,R>0?.55:1);
+      u.ar.add(O(),v,a/2,r,C3.v); u.ar.add(O(),w,b/2,r,C3.w);
+      if(sV.length()>1e-6) u.ar.add(O(),sV.clone().normalize(),sV.length(),r,C3.sum);
+      outP.label('<span class="vv">v</span>',u,v.clone().multiplyScalar(a/2*1.14));
+      outP.label('<span class="ww">w</span>',u,w.clone().multiplyScalar(b/2*1.14));
+      outP.label('<span class="ss">v+w</span>',u,sV.clone().multiplyScalar(1.1));
+    }
+    if(!isBoost&&S.ray&&sV.length()>1e-6){ const sh=sV.clone().normalize();
+      L.line([O(),sh.clone().multiplyScalar(R)],C3.sum,{a:.7,dash:'dot'}); u.op.add(sh.clone().multiplyScalar(R*1.01),C3.sum,10,1.25,1,sh); }
+    if(isBoost&&bst&&!bst.degenerate&&R>0){
+      const m=VA(bst.m);
+      const loop=loopImage(ch); weightCurve=loop;                       // image of the loop + weight h(t), for the inset
+      if(S.loop){ let dd=0; for(let i=0;i<loop.N;i++){ const al=0.16+0.74*Math.min(1,0.5*(loop.hs[i]+loop.hs[i+1])/loop.hmax);
+        dd=u.ol.seg(loop.pts[i],loop.pts[i+1],C3.loop,al,1.6,[7,5],dd); } }   // dashed, opacity rides the weight h(t)
+      if(S.axis){
+        L.line([m.clone().multiplyScalar(-R*1.12),m.clone().multiplyScalar(R*1.3)],C3.axis,{w:1.3,a:.75,dash:'dash'});
+        outP.label('<span class="gg">boost axis</span>',u,m.clone().multiplyScalar(R*1.38));
+      }
+    }
+    if(S.meanj&&R>0){   // mean spin <J>, in the same visual frame as the density
+      const mv=M.meanSpinVisual(ch.vec,c);
+      if(mv){ const Lm=Math.hypot(mv[0],mv[1],mv[2]);
+        if(Lm>1e-3){ const dir=V(mv[0]/Lm,mv[1]/Lm,mv[2]/Lm);
+          u.op.add(O(),C3.mean,5,0,.6); u.ar.add(O(),dir,Lm,0.014*R+0.006,C3.mean);
+          u.op.add(dir.clone().multiplyScalar(Lm),C3.mean,9,1.5,1,dir);
+          outP.label('<span class="mj">⟨J⟩</span>',u,dir.clone().multiplyScalar(Lm+0.16*R+0.08));
+        } }
+    }
+    const full=!isBoost&&S.full;
+    if(!ch.degenerate&&R>0&&(S.con||full)){
+      const v2=[a/2,0], w2=[b/2*Math.cos(g),b/2*Math.sin(g)], s2=[v2[0]+w2[0],v2[1]+w2[1]];
+      let bx=1+Math.cos(g),by=Math.sin(g); const bl=Math.hypot(bx,by)||1; bx/=bl; by/=bl;
+      const m2=[R*pk.dot(v),R*pk.dot(e2)], bis=P3(bx,by), sz=0.065*Math.max(R,0.6);
+      L.line([P3(...v2),P3(...s2)],C3.v,{a:.6,dash:'dash'});
+      L.line([P3(...w2),P3(...s2)],C3.w,{a:.6,dash:'dash'});
+      L.line([P3(-R*0.5*bx,-R*0.5*by),P3(R*1.35*bx,R*1.35*by)],C3.con,{w:2,halo:true});
+      L.line([P3(...s2),P3(...m2)],C3.con,{w:2,halo:true});
+      parPair(L,P3(0,0),P3((s2[0]+m2[0])/2,(s2[1]+m2[1])/2),bis,nrm,sz,C3.con,true);
+      if(full){
+        const D2=[m2[0]-s2[0],m2[1]-s2[1]];
+        L.line([P3(0,0),P3(...D2)],C3.con,{a:.55,dash:'dash'}); L.line([P3(...D2),P3(...m2)],C3.con,{a:.55,dash:'dash'});
+        L.line([P3(0,0),P3(...m2)],C3.ink,{w:1.6,a:.85});
+        const phB=Math.atan2(by,bx), phM=Math.atan2(m2[1],m2[0]), r1=0.26*R, r2=0.4*R;
+        const arc=(cx,cy,a1,a2,rad,col)=>{ const pts=[], N=Math.max(6,Math.round(30*Math.abs(a2-a1)/PI));
+          for(let i=0;i<=N;i++){ const t=a1+(a2-a1)*i/N; pts.push(P3(cx+rad*Math.cos(t),cy+rad*Math.sin(t))); } L.line(pts,col,{w:1.6,a:.95}); };
+        arc(0,0,0,phB,r1,C3.v); arc(0,0,phB,phM,r2,C3.ink);
+        outP.label('<span class="ww">γ⁄2</span>',u,P3((r1+0.09)*Math.cos(phB/2),(r1+0.09)*Math.sin(phB/2)));
+        outP.label('<span class="cc">α−γ⁄2</span>',u,P3((r2+0.11)*Math.cos((phB+phM)/2),(r2+0.11)*Math.sin((phB+phM)/2)));
+        outP.label('<span class="cc">c⁄2</span>',u,P3(m2[0]*0.52,m2[1]*0.52));
+        if(a!==b&&by>0.08){   // law-of-sines triangle: X on the bisector, Xm parallel to v, |Xm| = |b-a|/2
+          const tX=m2[1]/by, X2=[tX*bx,tX*by];
+          L.line([P3(...X2),P3(...m2)],C3.ink,{w:1.6,a:.85});
+          const aXO=Math.atan2(-X2[1],-X2[0]), aXm=Math.atan2(m2[1]-X2[1],m2[0]-X2[0]);
+          arc(X2[0],X2[1],aXO,aXm,0.18*R,C3.ink);
+          outP.label('<span class="cc">|b−a|⁄2</span>',u,P3((X2[0]+m2[0])/2,(X2[1]+m2[1])/2+0.06*R));
+          outP.label('<span class="gg">X</span>',u,P3(X2[0]*1.06,X2[1]*1.06));
+        }
+      }
+    }
+    if(R>0) outP.label('<span class="mm">m</span>',u,pk.clone().multiplyScalar(R*1.13));
+    u.end(); outP.lend();
+    if(fit){ const ext=Math.max(R,sV.length(),a/2,b/2)*(isBoost?1.08:1)+0.35; outP.fit(ext,ext,0); }
+    const lamTxt=`λ = ${ch.radL?ch.radL+' = ':''}${fmt(ch.lambda)}`;
+    if(isBoost){
+      setHTML($('#out-tag'),`j = ${half(c)} · ${S.fixNorm?'‖ψ‖ fixed to 1':'‖ψ‖ = '+fmt(ch.lambda)}`);
+      setHTML(outP.capEl,bst.degenerate?'<b>Boost unavailable</b> for this configuration':`<b>V${sub(c)}</b>, peak α = ${fmtAng(ch.alpha)} from v<br>boost t = ${(bst.t).toFixed(3)} of T = ${bst.T.toFixed(3)}`);
+    } else {
+      setHTML($('#out-tag'),`j = ${half(c)} · ${lamTxt} · P = ${ch.ratP?ch.ratP+' = ':''}${fmt(ch.P)}`);
+      setHTML(outP.capEl,`<b>V${sub(c)}</b>, peak α = ${fmtAng(ch.alpha)} from v`);
+    }
+  }
+
+  function build(fit){
+    weightCurve=null;
+    buildInput(fit);
+    outP.lbegin();
+    if(S.mode==='all') buildAll(fit);
+    else if(S.mode==='shells') buildShells(fit);
+    else { buildFocus(fit); return; }
+    outP.lend();
+  }
+
+  /* =================== UI sync =================== */
+  const EXPLAIN={
+    all:'Each sphere is one coupled state ψ<sup>(c)</sup> on a sphere of radius c⁄2. <b>Paler spheres carry less weight</b> λ<sup>(c)</sup>; the dot marks where the density peaks.',
+    shells:'All channels at true size, nested. <b>Every peak lies on one line</b>: through v+w, parallel to the bisector of v and w.',
+    focus:'The peak construction: start at <b>v+w</b> and move parallel to the bisector of v and w until you reach the sphere of radius c⁄2. That point is the peak m.',
+    boost:'Drag toward <b>loop state</b>: the boost toward m pushes v and w apart until they are antipodal. The <b style="color:#0c8599">teal loop</b> is the image of the constant-height loop; its brightness is the weight h(t). Enlarge this panel (O) to see the h(t) graph.',
+  };
+  let chanKey='';
+  function syncUI(){
+    setText($('#a-out'),String(S.a)); setText($('#b-out'),String(S.b));
+    setText($('#a-j'),'j = '+half(S.a)); setText($('#b-j'),'j = '+half(S.b));
+    const g0=D.gamma0; setText($('#g-out'),fmtAng(g0));
+    const gr=$('#g-range'); if(document.activeElement!==gr) gr.value=(g0*180/PI).toFixed(1);
+    gr.setAttribute('aria-valuetext',fmtAng(g0));
+    const lv=M.latLonOf(S.v), lw=M.latLonOf(S.w);
+    [['v-lat',lv.lat],['v-lon',lv.lon],['w-lat',lw.lat],['w-lon',lw.lon]].forEach(([id,val])=>{
+      const el=$('#'+id); if(document.activeElement!==el) el.value=val.toFixed(1); el.setAttribute('aria-valuetext',fmtDeg(val));
+      const nel=$('#'+id+'-o'); if(nel&&document.activeElement!==nel) nel.value=fieldStr(val,false); });
+    setHTML($('#cart'),cartLine('v',S.v,S.a/2,'#c4560a')+cartLine('w',S.w,S.b/2,'#8a6100'));
+    // channel list
+    const chs=D.channels, key=S.a+','+S.b, list=$('#chans');
+    if(key!==chanKey){ chanKey=key; list.innerHTML='';
+      chs.forEach(ch=>{ const li=document.createElement('li');
+        li.innerHTML=`<button class="chan" type="button" data-c="${ch.c}"><span class="cj">j = ${half(ch.c)}</span><span class="clam"></span><span class="cbar"><i></i></span><span class="cp"></span></button>`;
+        li.firstChild.addEventListener('click',()=>pickChannel(ch.c,true)); list.appendChild(li); });
+      const pk=$('#picker'); pk.innerHTML='';
+      chs.forEach(ch=>{ const bt=document.createElement('button'); bt.type='button'; bt.dataset.c=ch.c; bt.textContent=half(ch.c);
+        bt.setAttribute('aria-label','Channel j = '+half(ch.c)); bt.addEventListener('click',()=>pickChannel(ch.c,false)); pk.appendChild(bt); });
+      setHTML($('#decomp'),`V${sub(S.a)} ⊗ V${sub(S.b)} = ${chs.map(c=>'V'+sub(c.c)).join(' ⊕ ')}`);
+    }
+    const maxP=Math.max(...chs.map(c=>c.P),1e-12), sel=(S.mode==='focus'||S.mode==='boost');
+    $$('#chans .chan').forEach((bt,i)=>{ const ch=chs[i]; if(!ch) return;
+      setText($('.clam',bt),`λ = ${ch.radL?ch.radL+' = ':''}${fmt(ch.lambda)}`);
+      setText($('.cp',bt),`P = ${ch.ratP?ch.ratP+' = ':''}${fmt(ch.P)}`);
+      $('.cbar i',bt).style.width=(ch.P/maxP*100).toFixed(1)+'%';
+      bt.setAttribute('aria-pressed',ch.c===S.focusC?'true':'false'); });
+    $$('#picker button').forEach(bt=>bt.setAttribute('aria-pressed',+bt.dataset.c===S.focusC?'true':'false'));
+    const ok=Math.abs(D.sumP-1)<1e-6;
+    setHTML($('#sum'), S.mode==='boost'
+      ? `<span>Values at the current boost</span><span>Σλ² = ${fmt(D.sumP)}</span>`
+      : `<span>Σ λ² = ${fmt(D.sumP)}</span><span class="${ok?'okay':'bad'}">${ok?'✓ normalised':'⚠ check'}</span>`);
+    // view chrome
+    $$('[role=tab]').forEach(t=>{ const on=t.dataset.mode===S.mode; t.setAttribute('aria-selected',on?'true':'false'); t.tabIndex=on?0:-1; });
+    $$('#opts .grp').forEach(gp=>gp.hidden=gp.dataset.for.split(' ').indexOf(S.mode)<0);
+    $$('#opts [data-only]').forEach(el=>el.hidden=el.dataset.only!==S.mode);
+    $$('#shell-seg button').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.shell===S.shell?'true':'false'));
+    setHTML($('#explain'),EXPLAIN[S.mode]);
+    syncSqueeze();
+    const rampEl=$('#ov-out .ramp'); if(rampEl) rampEl.style.display=S.capMode?'none':'';
+    $('#hint-in').hidden=S.mode==='boost';
+    // boost transport
+    const tr=$('#transport'); tr.hidden=S.mode!=='boost';
+    if(S.mode==='boost') syncBoost();
+    renderWeightGraph();
+    $('#cv-out').setAttribute('aria-label',outLabel());
+  }
+  function outLabel(){
+    const ch=D.channels.find(x=>x.c===S.focusC);
+    if(S.mode==='all'||S.mode==='shells') return `Coupled states for ${D.channels.length} channels; weights ${D.channels.map(c=>'j '+half(c.c)+': '+fmt(c.P)).join(', ')}`;
+    return `Coupled state j = ${half(ch.c)}, peak at ${fmtAng(ch.alpha)} from v`;
+  }
+  // the focused channel's spin-squeezing readout: ξ²_S (Kitagawa–Ueda), ξ²_R (Wineland), QFI F, gain F/N
+  function syncSqueeze(){
+    const ch=D.channels.find(x=>x.c===S.focusC)||D.channels[D.channels.length-1], box=$('#sqz');
+    setText($('#sqz-ch'), ch?('j = '+half(ch.c)):'');
+    if(!ch){ setHTML(box,''); return; }
+    const sq=ch.sq();
+    if(!sq){ setHTML(box,'<div class="snote">The singlet j = 0 carries no spin, so there is nothing to squeeze.</div>'); return; }
+    if(sq.degenerate){ setHTML(box,`<div class="snote"><b>Mean spin ≈ 0</b> — the γ = 180° Dicke ring. The ratios ξ² are undefined here; bring γ in from 180°.<br>F = ${fmt(sq.F)} · F/N = ${fmt(sq.FN)}</div>`); return; }
+    const dB=sq.xiR2>0?-10*Math.log10(sq.xiR2):0;
+    const chip=sq.subSQL?`<span class="chip ok">sub-SQL ✓ ${dB.toFixed(1)} dB</span>`:'<span class="chip no">not sub-SQL</span>';
+    setHTML(box,
+      `<div class="srow"><span class="sk">ξ²<sub>S</sub></span><span class="sv">${fmt(sq.xiS2)}</span><span class="sd">Kitagawa–Ueda · shape</span></div>`+
+      `<div class="srow hl"><span class="sk">ξ²<sub>R</sub></span><span class="sv">${fmt(sq.xiR2)}</span><span class="sd">Wineland · ${chip}</span></div>`+
+      `<div class="srow"><span class="sk">F</span><span class="sv">${fmt(sq.F)}</span><span class="sd">quantum Fisher info</span></div>`+
+      `<div class="srow"><span class="sk">F / N</span><span class="sv">${fmt(sq.FN)}</span><span class="sd">metrological gain</span></div>`);
+  }
+  let curveKey='', curve=null;
+  function syncBoost(){
+    const bst=D.boost, ch=D.channels.find(x=>x.c===S.focusC);
+    const warn=$('#boost-warn'), deg=!bst||bst.degenerate;
+    warn.hidden=!deg;
+    if(deg) warn.textContent= ch.c===0 ? 'The singlet j = 0 has no peak to boost toward. Pick another channel.'
+      : 'The boost needs v and w at an angle strictly between 0° and 180°. Move v or w, or pick a preset.';
+    $('#boost').disabled=deg; $('#play').disabled=deg; if(deg&&playing) setPlaying(false);
+    setText($('#norm'), S.fixNorm?'‖ψ‖ = 1.000 (fixed)':'‖ψ‖ = '+fmt(ch.lambda));
+    setText($('#tval'), deg?'':`t = ${bst.t.toFixed(3)} · T = ${bst.T.toFixed(3)} · input ‖ψ‖ = ${fmt(bst.lamIn)}`);
+    const key=[S.a,S.b,S.focusC,S.v.join(),S.w.join()].join('|');
+    if(key!==curveKey){ curveKey=key; curve=deg?null:M.boostCurve(S.a,S.b,S.focusC,S.v,S.w,72); drawSpark(); }
+    moveSparkMarker();
+  }
+  function drawSpark(){
+    const svg=$('#spark'); if(!curve){ svg.innerHTML=''; return; }
+    const W=300,H=40,top=6,mx=Math.max(...curve)*1.02||1, n=curve.length;
+    const X=i=>(i/(n-1))*W, Y=val=>H-1-(val/mx)*(H-1-top);
+    let d=''; for(let i=0;i<n;i++) d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(curve[i]).toFixed(2);
+    svg.innerHTML=`<line class="ax" x1="0" y1="${H-0.5}" x2="${W}" y2="${H-0.5}" vector-effect="non-scaling-stroke"/>`+
+      `<path class="ar" d="${d}L${W} ${H}L0 ${H}Z"/><path class="ln" d="${d}" vector-effect="non-scaling-stroke"/>`+
+      `<line class="mk" id="spk-mk" x1="0" y1="${top-4}" x2="0" y2="${H}" vector-effect="non-scaling-stroke"/>`;
+    svg.dataset.mx=mx;
+  }
+  function moveSparkMarker(){ const mk=$('#spk-mk'); if(!mk) return; const x=(S.boostU*300).toFixed(1); mk.setAttribute('x1',x); mk.setAttribute('x2',x); }
+  // weight-function inset h(t)=f_ψ(τ)^c along the image loop; shown in the boost view when the output is enlarged
+  function renderWeightGraph(){
+    const g=$('#wgraph'), show=S.mode==='boost'&&weightCurve&&D.boost&&!D.boost.degenerate&&outP.cssW>440;
+    g.toggleAttribute('hidden',!show); if(!show) return;   // SVG has no .hidden IDL prop — toggle the content attribute
+    const wc=weightCurve, N=wc.N, W=184,H=118, x0=22,x1=W-10, yb=H-20, yt=16;
+    const X=i=>x0+(i/N)*(x1-x0), Y=h=>yb-(h/wc.hmax)*(yb-yt);
+    let d=''; for(let i=0;i<=N;i++) d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(wc.hs[i]).toFixed(1);
+    g.innerHTML=
+      `<text class="wttl" x="8" y="11">weight  h(t) = f(ψ,τ)^c</text>`+
+      `<path class="wfill" d="${d} L${x1.toFixed(1)} ${yb} L${x0} ${yb} Z"/>`+
+      `<path class="wln" d="${d}"/>`+
+      `<line class="wax" x1="${x0}" y1="${yt}" x2="${x0}" y2="${yb}"/>`+
+      `<line class="wax" x1="${x0}" y1="${yb}" x2="${x1}" y2="${yb}"/>`+
+      `<text x="${x0}" y="${H-6}">−π</text>`+
+      `<text x="${((x0+x1)/2).toFixed(0)}" y="${H-6}" text-anchor="middle">t = 0 → m</text>`+
+      `<text x="${x1}" y="${H-6}" text-anchor="end">π</text>`+
+      (wc.hmax>1.0001?`<text x="${x0-2}" y="${yt+3}" text-anchor="end">×${wc.hmax.toFixed(1)}</text>`:'');
+  }
+
+  /* =================== actions =================== */
+  function pickChannel(c,fromList){
+    S.focusC=c;
+    if(fromList&&(S.mode==='all'||S.mode==='shells')) S.mode='focus';
+    invalidate('fit');
+  }
+  function setMode(m){ if(S.mode===m) return; if(m!=='boost'&&playing) setPlaying(false); S.mode=m; invalidate('fit'); }
+  function setSpin(which,d){ const k=Math.max(1,Math.min(MAXK,S[which]+d)); if(k===S[which]) return; S[which]=k; S.focusC=null; invalidate('fit'); }
+  function setGamma(deg){
+    const g=M.clamp(deg,0,180)*PI/180, f=M.planeFrame(S.v,S.w);
+    S.w=M.unit(M.add(M.scl(S.v,Math.cos(g)),M.scl(f.e2,Math.sin(g)))); invalidate('model');
+  }
+  function applyPreset(name){ const p=PRESETS[name]; if(!p) return;
+    S.a=p.a; S.b=p.b; S.v=M.dirFromLatLon(p.v[0],p.v[1]); S.w=M.dirFromLatLon(p.w[0],p.w[1]); S.focusC=null; S.boostU=1; $('#boost').value=1;
+    invalidate('fit'); }
+  let turnRaf=0;
+  function turnTo(q){   // animate the shared orientation to q (instant under reduced motion)
+    cancelAnimationFrame(turnRaf); const q0=gQ.clone(), t0=performance.now(), dur=420;
+    if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){ gQ.copy(q); invalidate('draw'); return; }
+    const step=now=>{ const k=Math.min(1,(now-t0)/dur), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      gQ.copy(q0).slerp(q,e); invalidate('draw'); if(k<1) turnRaf=requestAnimationFrame(step); };
+    turnRaf=requestAnimationFrame(step);
+  }
+  function resetView(){ inP.zoom=outP.zoom=1; inP.updateCam(); outP.updateCam(); turnTo(DEFAULT_Q); }
+  // bisector of v,w pointing up, the plane's normal toward the viewer, then tilted back a little
+  function facePlane(){
+    if(!D) return;
+    const f=M.planeFrame(D.v,D.w), n=VA(f.n), bis=VA(M.add(D.v,D.w)); if(bis.length()<1e-6) bis.copy(VA(f.e2));
+    bis.normalize(); const right=V(0,0,0).crossVectors(bis,n).normalize();
+    const m=new T.Matrix4().makeBasis(right,bis,n), q=new T.Quaternion().setFromRotationMatrix(m).invert();
+    q.premultiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),S.mode==='shells'&&S.shell==='cut'?0.5:0.38));
+    turnTo(q);
+  }
+  function setPlaying(on){ playing=on&&!(D&&D.boost&&D.boost.degenerate); lastT=0;
+    const b=$('#play'); b.textContent=playing?'❚❚':'▶'; b.setAttribute('aria-label',playing?'Pause the boost':'Play the boost');
+    if(playing){ if(S.boostU<=0) playDir=1; else if(S.boostU>=1) playDir=-1; invalidate('model'); } }
+
+  /* =================== pointer interaction =================== */
+  function rotate(dx,dy){ const k=0.0085;
+    const dq=new T.Quaternion().setFromAxisAngle(UP,dx*k).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),dy*k));
+    gQ.premultiply(dq).normalize(); invalidate('draw'); }
+  function handleAt(x,y){
+    if(S.mode==='boost') return null;
+    for(const u of inP.units.slice(0,2)){ if(!u.handle) continue;
+      const dw=u.handle.dir.clone().applyQuaternion(gQ); if(dw.z<-0.02) continue;
+      const s=inP.toScreen(u.center.clone().addScaledVector(dw,u.handle.R));
+      if(Math.hypot(s.x-x,s.y-y)<16) return u; }
+    return null;
+  }
+  // pointer -> direction on a sphere; outside the silhouette it wraps continuously onto the far side
+  function dirFromPointer(u,x,y){
+    const c=inP.toScreen(u.center), ppu=inP.pxPerUnit(), R=u.handle.R*ppu;
+    let dx=(x-c.x)/R, dy=-(y-c.y)/R, r=Math.hypot(dx,dy), z;
+    if(r<=1) z=Math.sqrt(1-r*r);
+    else { const rr=Math.max(0,2-r); if(r>0){ dx*=rr/r; dy*=rr/r; } z=-Math.sqrt(Math.max(0,1-rr*rr)); }
+    return V(dx,dy,z).normalize().applyQuaternion(gQ.clone().invert());
+  }
+  function pickSphere(x,y){
+    if(S.mode!=='all') return null;
+    for(const u of outP.units){ if(!u.base.visible||!u.pick) continue;
+      const s=outP.toScreen(u.center); if(Math.hypot(s.x-x,s.y-y)<=u.pick.R*outP.pxPerUnit()+4) return u.pick.c; }
+    return null;
+  }
+  function bindPointer(p){
+    const cv=p.canvas, pts=new Map(); let mode=null, last=null, moved=0, pinch0=0, zoom0=1, dragU=null, downC=null;
+    const loc=e=>{ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
+    cv.addEventListener('pointerdown',e=>{
+      cv.setPointerCapture(e.pointerId); const q=loc(e); pts.set(e.pointerId,q); moved=0;
+      if(pts.size===2){ const [A,B]=[...pts.values()]; pinch0=Math.hypot(A.x-B.x,A.y-B.y); zoom0=p.zoom; mode='pinch'; return; }
+      dragU = p===inP ? handleAt(q.x,q.y) : null;
+      downC = p===outP ? pickSphere(q.x,q.y) : null;
+      mode = dragU ? 'vec' : 'rot'; last=q; cv.classList.add('drag'); hideCoach();
+    });
+    cv.addEventListener('pointermove',e=>{
+      const q=loc(e);
+      if(!pts.has(e.pointerId)){   // hover feedback
+        cv.classList.toggle('handle',p===inP&&!!handleAt(q.x,q.y));
+        cv.classList.toggle('pick',p===outP&&pickSphere(q.x,q.y)!=null); return; }
+      pts.set(e.pointerId,q);
+      if(mode==='pinch'&&pts.size===2){ const [A,B]=[...pts.values()]; const d=Math.hypot(A.x-B.x,A.y-B.y);
+        p.zoom=M.clamp(zoom0*d/(pinch0||1),0.4,6); p.updateCam(); invalidate('draw'); return; }
+      if(!last) return;
+      const dx=q.x-last.x, dy=q.y-last.y; moved+=Math.abs(dx)+Math.abs(dy); last=q;
+      if(mode==='vec'){ const d=dirFromPointer(dragU,q.x,q.y); S[dragU.handle.name]=[d.x,d.y,d.z]; invalidate('model'); }
+      else if(mode==='rot') rotate(dx,dy);
+    });
+    const up=e=>{ pts.delete(e.pointerId);
+      if(mode==='rot'&&moved<5&&downC!=null&&e.type==='pointerup') pickChannel(downC,true);
+      if(pts.size===0){ mode=null; last=null; dragU=null; cv.classList.remove('drag'); } };
+    cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+    // in the scrolling (narrow) layout a plain wheel scrolls the page; Ctrl+wheel or a trackpad pinch zooms
+    cv.addEventListener('wheel',e=>{ if(window.innerWidth<1100&&!e.ctrlKey&&!e.metaKey) return; e.preventDefault(); p.zoom=M.clamp(p.zoom*Math.exp(-e.deltaY*0.0015),0.4,6); p.updateCam(); invalidate('draw'); },{passive:false});
+    cv.addEventListener('dblclick',resetView);
+    cv.addEventListener('keydown',e=>{
+      const k=e.key, st=12;
+      if(k==='ArrowLeft') rotate(-st,0); else if(k==='ArrowRight') rotate(st,0);
+      else if(k==='ArrowUp') rotate(0,-st); else if(k==='ArrowDown') rotate(0,st);
+      else if(k==='+'||k==='='){ p.zoom=M.clamp(p.zoom*1.15,0.4,6); p.updateCam(); invalidate('draw'); }
+      else if(k==='-'||k==='_'){ p.zoom=M.clamp(p.zoom/1.15,0.4,6); p.updateCam(); invalidate('draw'); }
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    });
+  }
+  bindPointer(inP); bindPointer(outP);
+
+  /* =================== controls =================== */
+  $$('#spin-a button').forEach(b=>b.addEventListener('click',()=>setSpin('a',+b.dataset.d)));
+  $$('#spin-b button').forEach(b=>b.addEventListener('click',()=>setSpin('b',+b.dataset.d)));
+  $('#g-range').addEventListener('input',e=>setGamma(+e.target.value));
+  [['v-lat','v',0],['v-lon','v',1],['w-lat','w',0],['w-lon','w',1]].forEach(([id,key,which])=>{
+    const deg=()=>{ const ll=M.latLonOf(S[key]); return which===0?ll.lat:ll.lon; };
+    const set=val=>{ if(!isFinite(val)) return; const lim=which===0?90:180; val=M.clamp(val,-lim,lim);
+      const ll=M.latLonOf(S[key]); const lat=which===0?val:ll.lat, lon=which===1?val:ll.lon;
+      S[key]=M.dirFromLatLon(lat,lon); invalidate('model'); };
+    $('#'+id).addEventListener('input',e=>set(+e.target.value));           // slider (always degrees)
+    const fo=$('#'+id+'-o');
+    fo.addEventListener('input',e=>set(parseField(e.target.value)));       // typed value (degrees, or ×π in radian mode)
+    fo.addEventListener('focus',()=>{ fo.value=fieldStr(deg(),true); });   // rad mode: edit a plain π-multiple
+    fo.addEventListener('blur',()=>{ fo.value=fieldStr(deg(),false); }); });   // rad mode: reformat to a π-fraction
+  $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.preset)));
+  $$('#unit-seg button').forEach(b=>b.addEventListener('click',()=>{ S.unit=b.dataset.unit;
+    $$('#unit-seg button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); invalidate('model'); }));
+  const bindToggle=(id,key,kind)=>$('#'+id).addEventListener('change',e=>{ S[key]=e.target.checked; invalidate(kind||'model'); });
+  bindToggle('t-vec','vectors'); bindToggle('t-cont','contours'); bindToggle('t-fvec','fvec'); bindToggle('t-con','con');
+  bindToggle('t-full','full'); bindToggle('t-ray','ray'); bindToggle('t-axis','axis'); bindToggle('t-spar','spar'); bindToggle('t-scon','scon');
+  bindToggle('t-fix','fixNorm'); bindToggle('t-meanj','meanj'); bindToggle('t-loop','loop'); bindToggle('t-dots','peakDots');
+  $('#t-cap').addEventListener('change',e=>{ S.capMode=e.target.checked; $('#cap-row').hidden=!S.capMode; invalidate('model'); });
+  $('#cap-range').addEventListener('input',e=>{ S.capDelta=M.clamp(+e.target.value/100,0.01,0.6);
+    setText($('#cap-out'),Math.round(S.capDelta*100)+'%'); invalidate('model'); });
+  $$('#shell-seg button').forEach(b=>b.addEventListener('click',()=>{ S.shell=b.dataset.shell; invalidate('fit'); }));
+  $('#reset-btn').addEventListener('click',resetView);
+  $('#face-btn').addEventListener('click',facePlane);
+  const tabs=$$('[role=tab]');
+  tabs.forEach((t,i)=>{ t.addEventListener('click',()=>setMode(t.dataset.mode));
+    t.addEventListener('keydown',e=>{ let j=null; if(e.key==='ArrowRight') j=(i+1)%tabs.length; else if(e.key==='ArrowLeft') j=(i-1+tabs.length)%tabs.length;
+      if(j!=null){ e.preventDefault(); tabs[j].focus(); setMode(tabs[j].dataset.mode); } }); });
+  $('#boost').addEventListener('input',e=>{ if(playing) setPlaying(false); S.boostU=+e.target.value; invalidate('model'); });
+  $('#play').addEventListener('click',()=>setPlaying(!playing));
+
+  document.addEventListener('keydown',e=>{
+    if(e.target.closest&&e.target.closest('input,textarea,select,dialog')) return;
+    if(e.metaKey||e.ctrlKey||e.altKey) return;
+    const k=e.key;
+    if(k>='1'&&k<='4'){ setMode(['all','shells','focus','boost'][+k-1]); }
+    else if(k==='['||k===']'){ const cs=D.channels.map(c=>c.c), i=cs.indexOf(S.focusC); const j=M.clamp(i+(k===']'?1:-1),0,cs.length-1); pickChannel(cs[j],false); }
+    else if(k===' '&&S.mode==='boost'&&!(e.target.tagName==='BUTTON')){ setPlaying(!playing); }
+    else if(k==='c'||k==='C'){ S.contours=!S.contours; $('#t-cont').checked=S.contours; invalidate('model'); }
+    else if(k==='r'||k==='R'){ resetView(); }
+    else if((k==='f'||k==='F')&&S.mode!=='all'){ facePlane(); }
+    else if(k==='i'||k==='I'){ setSolo(stage.dataset.solo==='in'?null:'in'); }
+    else if(k==='o'||k==='O'){ setSolo(stage.dataset.solo==='out'?null:'out'); }
+    else if(k==='Escape'&&stage.dataset.solo&&menu.hidden){ setSolo(null); }
+    else if(k==='?'){ openGuide(); }
+    else return;
+    e.preventDefault();
+  });
+
+  // theme
+  $('#theme-btn').addEventListener('click',()=>{
+    const cur=document.documentElement.getAttribute('data-theme');
+    const sysDark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const next=(cur?cur==='dark':sysDark)?'light':'dark';
+    document.documentElement.setAttribute('data-theme',next); store.set('scs-theme',next);
+  });
+  { const t=store.get('scs-theme'); if(t==='dark'||t==='light') document.documentElement.setAttribute('data-theme',t); }
+
+  // guide + coach
+  const guide=$('#guide');
+  function openGuide(){ if(guide.showModal) guide.showModal(); else guide.setAttribute('open',''); }
+  $('#guide-btn').addEventListener('click',openGuide);
+  $('#guide-close').addEventListener('click',()=>guide.close?guide.close():guide.removeAttribute('open'));
+  guide.addEventListener('click',e=>{ if(e.target===guide) guide.close(); });
+  function hideCoach(){ const c=$('#coach'); if(!c.hidden){ c.hidden=true; store.set('scs-coach','1'); } }
+  if(!store.get('scs-coach')) $('#coach').hidden=false;
+  $('#coach-ok').addEventListener('click',hideCoach);
+
+  // toast
+  let toastT=0;
+  function toast(msg,ms){ const t=$('#toast'); t.textContent=msg; t.hidden=false; clearTimeout(toastT); if(ms!==0) toastT=setTimeout(()=>t.hidden=true,ms||2600); }
+
+  /* =================== layout: side by side or stacked, from the stage's shape =================== */
+  const stage=$('#stage'); let layPref=store.get('scs-layout')||'auto';
+  function onResize(){
+    const r=stage.getBoundingClientRect();
+    const lay= layPref!=='auto' ? layPref : (r.width/Math.max(1,r.height)>=1.15?'cols':'stacked');
+    if(stage.dataset.layout!==lay) stage.dataset.layout=lay;
+    const a=inP.resize(), b=outP.resize();
+    if(a||b) invalidate('fit');
+  }
+  // enlarge one panel to the whole stage; the other is hidden but keeps its size for exports
+  const ICON_EXP='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>', ICON_COL='<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+  function setSolo(which){
+    if(which) stage.dataset.solo=which; else delete stage.dataset.solo;
+    $$('.solo').forEach(b=>{ const on=b.dataset.solo===which, nm=b.dataset.solo==='in'?'input':'output';
+      b.setAttribute('aria-pressed',on?'true':'false'); b.innerHTML=on?ICON_COL:ICON_EXP;
+      const t=on?'Show both panels':`Enlarge the ${nm} panel`; b.setAttribute('aria-label',t); b.title=t+(on?' (Esc)':` (${nm==='input'?'I':'O'})`); });
+    onResize(); invalidate('fit');
+  }
+  $$('.solo').forEach(b=>b.addEventListener('click',()=>setSolo(stage.dataset.solo===b.dataset.solo?null:b.dataset.solo)));
+  $$('#lay-seg button').forEach(b=>{ b.setAttribute('aria-pressed',b.dataset.lay===layPref?'true':'false');
+    b.addEventListener('click',()=>{ layPref=b.dataset.lay; store.set('scs-layout',layPref);
+      $$('#lay-seg button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); onResize(); }); });
+  if(window.ResizeObserver){ const ro=new ResizeObserver(onResize); ro.observe($('#cv-in')); ro.observe($('#cv-out')); ro.observe(stage); }
+  window.addEventListener('resize',onResize);
+
+  /* =================== export =================== */
+  const exportBtn=$('#export-btn'), menu=$('#export-menu');
+  function setMenu(open){ menu.hidden=!open; exportBtn.setAttribute('aria-expanded',open?'true':'false');
+    if(open){ const ok=S.mode==='boost'&&D.boost&&!D.boost.degenerate;
+      $$('[data-ex=gif],[data-ex=html]').forEach(b=>b.disabled=!ok);
+      $('#anim-note').textContent= ok ? 'Sweeps loop state → input → loop state for the focused channel.' : 'Open the Boost view (key 4) to export the animation.'; } }
+  exportBtn.addEventListener('click',e=>{ e.stopPropagation(); setMenu(menu.hidden); });
+  document.addEventListener('click',e=>{ if(!menu.hidden&&!menu.contains(e.target)&&e.target!==exportBtn) setMenu(false); });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!menu.hidden){ setMenu(false); exportBtn.focus(); } });
+  $$('#fmt-seg button').forEach(b=>b.addEventListener('click',()=>{ S.fmt=b.dataset.fmt;
+    $$('#fmt-seg button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false')); }));
+  $('#t-notext').addEventListener('change',e=>{ S.exText=!e.target.checked; });   // hide labels/caption in exports
+  $$('[data-ex]').forEach(b=>b.addEventListener('click',()=>{ setMenu(false); runExport(b.dataset.ex); }));
+
+  // render one panel into an off-screen 2D canvas at pxpu pixels per world unit, labels and caption included
+  function renderPanel(p,W,H,pxpu,withCap,textScale){
+    const hw=W/(2*pxpu), hh=H/(2*pxpu);
+    const cam=new T.OrthographicCamera(-hw,hw,hh,-hh,.1,1000); cam.position.set(0,p.cy,100); cam.lookAt(0,p.cy,0); cam.updateProjectionMatrix();
+    const sc=pxpu/p.pxPerUnit(), ts=textScale||Math.max(sc,H/760);   // ts: text scale, never smaller than a 760px-tall screen
+    applyView();
+    p.r.setPixelRatio(1); p.r.setSize(W,H,false);
+    p.sh.uRes.value.set(W,H); p.sh.uPx.value=sc; p.sh.uPPU.value=pxpu;
+    p.draw(cam);
+    const out=document.createElement('canvas'); out.width=W; out.height=H; const ctx=out.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H); ctx.drawImage(p.r.domElement,0,0,W,H);
+    p.r.setPixelRatio(p.dpr); p.r.setSize(p.cssW,p.cssH,false); p.updateCam();
+    p.base.updateMatrixWorld();
+    ctx.textAlign='center'; ctx.lineJoin='round';
+    for(const L of p.labels){ if(!L.on||!S.exText) continue;   // "Hide text" export option
+      const q=p.world(L).project(cam); const x=(q.x*.5+.5)*W; let y=(-q.y*.5+.5)*H;
+      const rows=Array.from(L.el.children).filter(c=>c.textContent.trim()); const nodes=rows.length?rows:[L.el];
+      const below=L.cls.indexOf('below')>=0;
+      const fsz=nodes.map(nd=>parseFloat(getComputedStyle(nd.firstElementChild||nd).fontSize)*ts);
+      const tot=fsz.reduce((t,f)=>t+f*1.2,0);
+      y = below ? y+6*ts : y-tot/2;
+      nodes.forEach((nd,i)=>{ const st=getComputedStyle(nd.firstElementChild||nd), fs=fsz[i];
+        ctx.font=`${st.fontWeight} ${fs}px ${st.fontFamily}`; ctx.textBaseline='top';
+        ctx.lineWidth=fs*0.34; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.strokeText(nd.textContent,x,y);
+        ctx.fillStyle=st.color; ctx.fillText(nd.textContent,x,y); y+=fs*1.2; });
+    }
+    if(withCap&&S.exText){ const txt=(p.capEl.innerText||'').trim(); if(txt){ const fs=12*ts;
+      ctx.font=`${fs}px ${getComputedStyle(p.capEl).fontFamily}`; ctx.textAlign='left'; ctx.textBaseline='top';
+      let y=10*ts; txt.split('\n').forEach(line=>{ if(!line.trim()) return; ctx.lineWidth=fs*.3; ctx.strokeStyle='rgba(255,255,255,.95)';
+        ctx.strokeText(line,10*ts,y); ctx.fillStyle='#3d4556'; ctx.fillText(line,10*ts,y); y+=fs*1.45; }); } }
+    return out;
+  }
+  const fitPPU=(p,w,h)=>Math.min(w/(2*p.hw*1.06),h/(2*p.hh*1.06));
+  function exportSingle(p,withCap){ const H=1600, W=Math.max(400,Math.round(H*p.cssW/p.cssH)); return renderPanel(p,W,H,0.94*fitPPU(p,W,H),withCap); }
+  // both panels in one frame at a common scale; stacked for All channels (wide content), side by side otherwise
+  function composeBoth(W,H,pad,gap,capIn,capOut){
+    let boxes;
+    if(S.mode==='all'){ const rw=W-2*pad, ah=H-2*pad-gap, t=inP.hh+outP.hh, h0=ah*inP.hh/t;
+      boxes=[{x:pad,y:pad,w:rw,h:h0},{x:pad,y:pad+h0+gap,w:rw,h:ah-h0}]; }
+    else { const rw=(W-2*pad-gap)/2; boxes=[{x:pad,y:pad,w:rw,h:H-2*pad},{x:pad+rw+gap,y:pad,w:rw,h:H-2*pad}]; }
+    const pxpu=0.92*Math.min(fitPPU(inP,boxes[0].w,boxes[0].h),fitPPU(outP,boxes[1].w,boxes[1].h));
+    const ts=Math.max(H/900,0.85);   // one text size for the whole frame, whatever each panel's live zoom
+    const fr=document.createElement('canvas'); fr.width=W; fr.height=H; const ctx=fr.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+    [[inP,capIn],[outP,capOut]].forEach(([p,cap],i)=>{ const b=boxes[i];
+      ctx.drawImage(renderPanel(p,Math.round(b.w),Math.round(b.h),pxpu,cap,ts),Math.round(b.x),Math.round(b.y)); });
+    return {canvas:fr,boxes};
+  }
+  async function saveFile(blob,filename){
+    let dl=null;
+    try{ if(window.claude&&window.claude.use) dl=await window.claude.use('downloads'); }catch(e){}
+    if(dl){
+      try{ await dl.save({filename,data:blob}); toast('Saved '+filename); return; }
+      catch(e){ const code=e&&e.code;
+        if(code==='declined'){ toast('Download cancelled'); return; }
+        if(code==='rate_limited'){ toast('Another download is waiting for confirmation'); return; }
+        if(code==='too_large'){ toast('That file is too large to save here'); return; } }
+    }
+    const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download=filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000); toast('Saved '+filename);
+  }
+  const toBlob=(cv,type,q)=>new Promise(r=>cv.toBlob(r,type,q));
+  async function saveImage(cv,name){
+    if(S.fmt==='pdf') await saveFile(await Encoders.pdf(cv,0.5),name+'.pdf');
+    else await saveFile(await toBlob(cv,'image/png'),name+'.png');
+  }
+  let busy=false;
+  async function runExport(kind){
+    if(busy) return; busy=true;
+    try{
+      if(needModel||needDraw) frame(performance.now());
+      if(kind==='input') await saveImage(exportSingle(inP,true),'spin-coupling-input');
+      else if(kind==='output') await saveImage(exportSingle(outP,S.mode!=='all'),'spin-coupling-output');
+      else if(kind==='both') await saveImage(composeBoth(2400,1350,44,36,true,S.mode!=='all').canvas,'spin-coupling-both');
+      else await exportAnimation(kind);
+    }catch(err){ console.error(err); toast('Export failed: '+(err&&err.message||err),5000); }
+    finally{ busy=false; invalidate('draw'); }
+  }
+  // sweep u = 0 -> 1 -> 0 (ping-pong loops seamlessly) and grab the composed frame at each step
+  async function captureBoost(nHalf,W,H,each){
+    const us=[]; for(let i=0;i<nHalf;i++) us.push(i/(nHalf-1));
+    const seq=us.concat(us.slice(1,-1).reverse()), u0=S.boostU, wasPlaying=playing; setPlaying(false);
+    for(let k=0;k<seq.length;k++){
+      S.boostU=seq[k]; D=M.derive(S); build(false);
+      const {canvas,boxes}=composeBoth(W,H,Math.round(W*0.02),Math.round(W*0.02),false,false), ctx=canvas.getContext('2d');
+      if(S.exText){   // "Hide text" also drops the ‖ψ‖ readout and the loop↔input progress strip
+        const ch=D.channels.find(x=>x.c===S.focusC), b=boxes[1], fs=Math.round(W*0.022);
+        const txt=S.fixNorm?'‖ψ‖ = 1.000 (fixed)':'‖ψ‖ = '+fmt(ch.lambda);
+        ctx.font=`600 ${fs}px ${getComputedStyle(document.body).fontFamily}`; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; ctx.lineJoin='round';
+        ctx.lineWidth=fs*0.3; ctx.strokeStyle='rgba(255,255,255,.95)'; ctx.strokeText(txt,b.x+b.w/2,H-fs*1.6); ctx.fillStyle='#13395e'; ctx.fillText(txt,b.x+b.w/2,H-fs*1.6);
+        const y=H-fs*0.8, x0=b.x+b.w*0.2, x1=b.x+b.w*0.8;   // progress: loop state <-> input
+        ctx.strokeStyle='#c7cfdb'; ctx.lineWidth=Math.max(2,fs*0.12); ctx.beginPath(); ctx.moveTo(x0,y); ctx.lineTo(x1,y); ctx.stroke();
+        ctx.fillStyle='#d6336c'; ctx.beginPath(); ctx.arc(x0+(x1-x0)*seq[k],y,fs*0.28,0,2*PI); ctx.fill();
+        ctx.font=`${Math.round(fs*0.62)}px ${getComputedStyle(document.body).fontFamily}`; ctx.fillStyle='#5b6478';
+        ctx.textAlign='right'; ctx.fillText('loop',x0-fs*0.6,y+fs*0.22); ctx.textAlign='left'; ctx.fillText('input',x1+fs*0.6,y+fs*0.22);
+      }
+      await each(canvas,k,seq.length);
+      if(k%2===1) await new Promise(r=>setTimeout(r,0));
+    }
+    S.boostU=u0; $('#boost').value=u0; invalidate('model'); if(wasPlaying) setPlaying(true);
+  }
+  async function exportAnimation(kind){
+    if(!(S.mode==='boost'&&D.boost&&!D.boost.degenerate)) return;
+    toast('Rendering frames…',0);
+    if(kind==='gif'){
+      const W=800,H=450, frames=[];
+      await captureBoost(22,W,H,(cv,k,n)=>{ frames.push(cv.getContext('2d').getImageData(0,0,W,H)); toast(`Rendering frames… ${Math.round((k+1)/n*60)}%`,0); });
+      const blob=await Encoders.gif(frames,W,H,70,p=>toast(`Encoding GIF… ${60+Math.round(p*40)}%`,0));
+      await saveFile(blob,'spin-coupling-boost.gif');
+    } else {
+      const W=1280,H=720, urls=[];
+      await captureBoost(26,W,H,(cv,k,n)=>{ urls.push(cv.toDataURL('image/jpeg',0.86)); toast(`Rendering frames… ${Math.round((k+1)/n*100)}%`,0); });
+      const ch=D.channels.find(x=>x.c===S.focusC);
+      await saveFile(new Blob([playerHTML(urls,70,`a = ${S.a}, b = ${S.b}, channel j = ${half(ch.c)}, γ = ${fmtAng(D.gamma0)}`)],{type:'text/html'}),'spin-coupling-boost.html');
+    }
+  }
+  function playerHTML(urls,delay,desc){
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boosted loop state</title>
+<style>html,body{margin:0;height:100%;background:#fff;color:#1a1f2b;font:14px system-ui,sans-serif}
+.w{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px 16px;box-sizing:border-box}
+img{max-width:100%;max-height:calc(100vh - 110px);display:block}
+.c{display:flex;gap:12px;align-items:center;width:min(720px,100%)}
+button{font:inherit;border:1px solid #c7cfdb;background:#f5f7fa;border-radius:7px;padding:6px 14px;cursor:pointer}
+input[type=range]{flex:1} .d{color:#5b6478;font-size:12.5px;text-align:center}</style></head>
+<body><div class="w"><img id="f" alt="Coupled state boosted between the loop state and the input">
+<div class="c"><button id="p">Pause</button><input id="s" type="range" min="0" max="${urls.length-1}" value="0" aria-label="Frame"><span id="n"></span></div>
+<div class="d">Spin Coupling Studio · boosted loop state · ${desc} · Space plays or pauses, arrow keys step</div></div>
+<script>
+const F=${JSON.stringify(urls)};let i=0,play=true;const im=document.getElementById('f'),s=document.getElementById('s'),b=document.getElementById('p'),n=document.getElementById('n');
+const show=k=>{i=(k+F.length)%F.length;im.src=F[i];s.value=i;n.textContent=(i+1)+'/'+F.length;};
+const tog=()=>{play=!play;b.textContent=play?'Pause':'Play';};
+show(0);setInterval(()=>{if(play)show(i+1);},${delay});
+b.onclick=tog;s.oninput=()=>{play=false;b.textContent='Play';show(+s.value);};
+addEventListener('keydown',e=>{if(e.key===' '){e.preventDefault();tog();}else if(e.key==='ArrowRight'){play=false;b.textContent='Play';show(i+1);}else if(e.key==='ArrowLeft'){play=false;b.textContent='Play';show(i-1);}});
+<\/script></body></html>`;
+  }
+
+  /* =================== boot =================== */
+  onResize();
+  invalidate('fit');
+  window.__studio={S,get D(){return D;},M,inP,outP,invalidate,runExport,setMode,frame:()=>frame(performance.now())};
+})();
+</script>
+
+</body></html>
